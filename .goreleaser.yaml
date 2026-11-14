@@ -155,6 +155,7 @@ aur_sources:
 
 scoops:
   - name: xytz
+    directory: bucket
     homepage: "https://github.com/xdagiz/xytz"
     description: "a beautiful TUI YouTube Downloader"
     license: MIT
