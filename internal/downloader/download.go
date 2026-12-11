@@ -92,6 +92,8 @@ func (dm *DownloadManager) Run(req types.DownloadRequest, cfg *config.Config, on
 		Size:       req.Size,
 		SiteName:   req.SiteName,
 		UploadDate: req.UploadDate,
+		IsAudio:    req.IsAudioTab,
+		ABR:        req.ABR,
 		URLs:       req.URLs,
 		Videos:     videos,
 		Timestamp:  time.Now(),

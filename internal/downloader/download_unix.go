@@ -2,9 +2,7 @@
 
 package downloader
 
-import (
-	"syscall"
-)
+import "syscall"
 
 func PauseSupported() bool {
 	return true
@@ -16,7 +14,7 @@ func PauseProcess(dm *DownloadManager) bool {
 		return false
 	}
 
-	if err := cmd.Process.Signal(syscall.SIGSTOP); err != nil {
+	if err := syscall.Kill(-cmd.Process.Pid, syscall.SIGSTOP); err != nil {
 		return false
 	}
 
@@ -30,7 +28,7 @@ func ResumeProcess(dm *DownloadManager) bool {
 		return false
 	}
 
-	if err := cmd.Process.Signal(syscall.SIGCONT); err != nil {
+	if err := syscall.Kill(-cmd.Process.Pid, syscall.SIGCONT); err != nil {
 		return false
 	}
 

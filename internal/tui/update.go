@@ -809,7 +809,7 @@ func (m *Model) beginResumeListDownload(msg resumelist.StartDownloadMsg) (tea.Mo
 			}
 		}
 
-		return m.setupAndStartQueue(videos, msg.FormatID, false, 0, queueLabel)
+		return m.setupAndStartQueue(videos, msg.FormatID, msg.IsAudio, msg.ABR, queueLabel)
 	}
 
 	if len(msg.Videos) > 0 {
@@ -819,12 +819,13 @@ func (m *Model) beginResumeListDownload(msg resumelist.StartDownloadMsg) (tea.Mo
 	} else if msg.Title != "" {
 		m.download.SelectedVideo = types.VideoItem{ID: msg.URL, VideoTitle: msg.Title}
 	}
+	m.download.IsAudioTab = msg.IsAudio
 
 	req := types.DownloadRequest{
 		URL:                msg.URL,
 		FormatID:           msg.FormatID,
-		IsAudioTab:         false,
-		ABR:                0,
+		IsAudioTab:         msg.IsAudio,
+		ABR:                msg.ABR,
 		Title:              m.download.SelectedVideo.Title(),
 		Videos:             []types.VideoItem{m.download.SelectedVideo},
 		Options:            m.Search.DownloadOptions,
@@ -981,7 +982,7 @@ func (m *Model) applyDownloadResult(msg download.ResultMsg) (tea.Model, tea.Cmd)
 			m.download.SelectedVideo = next.Video
 			m.clearDownloadProgressState()
 			remaining := queueRemaining(m.download.QueueItems)
-			queueCmd := updateQueueUnfinishedCmd(m.currentQueueLabel(), m.download.QueueFormatID, remaining, pendingQueueURLs(m.download.QueueItems), pendingQueueVideos(m.download.QueueItems))
+			queueCmd := m.updateQueueUnfinishedCmd(m.currentQueueLabel(), m.download.QueueFormatID, remaining, pendingQueueURLs(m.download.QueueItems), pendingQueueVideos(m.download.QueueItems))
 			req := m.buildQueueDownloadRequest(next, m.currentQueueLabel(), remaining)
 			req.OperationID = newDownloadOpID()
 			m.download.ActiveOpID = req.OperationID
@@ -989,7 +990,7 @@ func (m *Model) applyDownloadResult(msg download.ResultMsg) (tea.Model, tea.Cmd)
 			return m, tea.Batch(queueCmd, cmd)
 		}
 
-		queueCmd := updateQueueUnfinishedCmd(m.currentQueueLabel(), m.download.QueueFormatID, 0, nil, nil)
+		queueCmd := m.updateQueueUnfinishedCmd(m.currentQueueLabel(), m.download.QueueFormatID, 0, nil, nil)
 		m.download.QueueError = msg.Err
 		m.download.Completed = true
 		return m, queueCmd
@@ -1021,9 +1022,9 @@ func (m *Model) finishDownload() (tea.Model, tea.Cmd) {
 			remaining = len(urls)
 		}
 		if len(urls) == 0 {
-			queueCmd = updateQueueUnfinishedCmd(m.currentQueueLabel(), m.download.QueueFormatID, 0, nil, nil)
+			queueCmd = m.updateQueueUnfinishedCmd(m.currentQueueLabel(), m.download.QueueFormatID, 0, nil, nil)
 		} else {
-			queueCmd = updateQueueUnfinishedCmd(m.currentQueueLabel(), m.download.QueueFormatID, remaining, urls, videos)
+			queueCmd = m.updateQueueUnfinishedCmd(m.currentQueueLabel(), m.download.QueueFormatID, remaining, urls, videos)
 		}
 	}
 
@@ -1109,7 +1110,7 @@ func (m *Model) cancelDownload() (tea.Model, tea.Cmd) {
 			remaining = len(urls)
 		}
 
-		queueCmd := updateQueueUnfinishedCmd(m.currentQueueLabel(), m.download.QueueFormatID, remaining, urls, pendingQueueVideos(m.download.QueueItems))
+		queueCmd := m.updateQueueUnfinishedCmd(m.currentQueueLabel(), m.download.QueueFormatID, remaining, urls, pendingQueueVideos(m.download.QueueItems))
 		m.download.Completed = true
 		return m, queueCmd
 	}
@@ -1202,7 +1203,7 @@ func (m *Model) skipQueueItem() (tea.Model, tea.Cmd) {
 		m.download.SelectedVideo = m.download.QueueItems[m.download.QueueIndex-1].Video
 		m.clearDownloadProgressState()
 		remaining := queueRemaining(m.download.QueueItems)
-		queueCmd := updateQueueUnfinishedCmd(m.currentQueueLabel(), m.download.QueueFormatID, remaining, pendingQueueURLs(m.download.QueueItems), pendingQueueVideos(m.download.QueueItems))
+		queueCmd := m.updateQueueUnfinishedCmd(m.currentQueueLabel(), m.download.QueueFormatID, remaining, pendingQueueURLs(m.download.QueueItems), pendingQueueVideos(m.download.QueueItems))
 		next := &m.download.QueueItems[m.download.QueueIndex-1]
 		req := m.buildQueueDownloadRequest(next, m.currentQueueLabel(), remaining)
 		req.OperationID = newDownloadOpID()
@@ -1211,7 +1212,7 @@ func (m *Model) skipQueueItem() (tea.Model, tea.Cmd) {
 		return m, tea.Batch(queueCmd, cmd)
 	}
 
-	queueCmd := updateQueueUnfinishedCmd(m.currentQueueLabel(), m.download.QueueFormatID, 0, nil, nil)
+	queueCmd := m.updateQueueUnfinishedCmd(m.currentQueueLabel(), m.download.QueueFormatID, 0, nil, nil)
 	m.download.Completed = true
 	return m, queueCmd
 }

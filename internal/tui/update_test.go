@@ -126,8 +126,9 @@ func TestQueueItemDownloadURL(t *testing.T) {
 func TestUpdateQueueUnfinishedDefaultLabelAndRemove(t *testing.T) {
 	setupQueueTestEnv(t)
 
+	m := &Model{}
 	videos := []types.VideoItem{makeVideo("abc", "video")}
-	if cmd := updateQueueUnfinishedCmd("   ", "best", 1, []string{"https://example.com/1"}, videos); cmd != nil {
+	if cmd := m.updateQueueUnfinishedCmd("   ", "best", 1, []string{"https://example.com/1"}, videos); cmd != nil {
 		_ = cmd()
 	}
 
@@ -142,7 +143,7 @@ func TestUpdateQueueUnfinishedDefaultLabelAndRemove(t *testing.T) {
 		t.Fatalf("entry.Desc = %q, want %q", entry.Desc, "1 items left")
 	}
 
-	if cmd := updateQueueUnfinishedCmd("", "best", 0, nil, nil); cmd != nil {
+	if cmd := m.updateQueueUnfinishedCmd("", "best", 0, nil, nil); cmd != nil {
 		_ = cmd()
 	}
 	entry = store.GetUnfinishedByURL("queue:Queued downloads")
@@ -154,7 +155,8 @@ func TestUpdateQueueUnfinishedDefaultLabelAndRemove(t *testing.T) {
 func TestUpdateQueueUnfinishedSkipsWriteWhenNoURLs(t *testing.T) {
 	setupQueueTestEnv(t)
 
-	if cmd := updateQueueUnfinishedCmd("q", "best", 2, nil, []types.VideoItem{makeVideo("abc", "video")}); cmd != nil {
+	m := &Model{}
+	if cmd := m.updateQueueUnfinishedCmd("q", "best", 2, nil, []types.VideoItem{makeVideo("abc", "video")}); cmd != nil {
 		_ = cmd()
 	}
 
@@ -164,6 +166,29 @@ func TestUpdateQueueUnfinishedSkipsWriteWhenNoURLs(t *testing.T) {
 	}
 	if len(downloads) != 0 {
 		t.Fatalf("LoadUnfinished() len = %d, want 0", len(downloads))
+	}
+}
+
+func TestUpdateQueueUnfinishedPreservesAudioSettings(t *testing.T) {
+	setupQueueTestEnv(t)
+
+	m := &Model{}
+	m.download.QueueIsAudioTab = true
+	m.download.QueueABR = 192
+
+	if cmd := m.updateQueueUnfinishedCmd("queue", "ba/b", 1, []string{"u1"}, []types.VideoItem{makeVideo("id1", "video one")}); cmd != nil {
+		_ = cmd()
+	}
+
+	entry := store.GetUnfinishedByURL("queue:queue")
+	if entry == nil {
+		t.Fatalf("expected unfinished queue entry to exist")
+	}
+	if !entry.IsAudio {
+		t.Errorf("entry.IsAudio = false, want true")
+	}
+	if entry.ABR != 192 {
+		t.Errorf("entry.ABR = %v, want 192", entry.ABR)
 	}
 }
 
@@ -205,7 +230,7 @@ func TestModelUpdateStartQueueDownloadInitializesQueue(t *testing.T) {
 		t.Fatalf("second item status = %q, want %q", m.download.QueueItems[1].Status, types.QueueStatusPending)
 	}
 
-	if queueCmd := updateQueueUnfinishedCmd(m.download.QueueLabel, m.download.QueueFormatID, m.download.QueueTotal, pendingQueueURLs(m.download.QueueItems), pendingQueueVideos(m.download.QueueItems)); queueCmd != nil {
+	if queueCmd := m.updateQueueUnfinishedCmd(m.download.QueueLabel, m.download.QueueFormatID, m.download.QueueTotal, pendingQueueURLs(m.download.QueueItems), pendingQueueVideos(m.download.QueueItems)); queueCmd != nil {
 		_ = queueCmd()
 	}
 
@@ -281,7 +306,7 @@ func TestModelUpdateDownloadResultFinalErrorCompletesQueue(t *testing.T) {
 		{Index: 1, Video: makeVideo("id1", "video one"), URL: "u1", Status: types.QueueStatusDownloading},
 	}
 
-	if cmd := updateQueueUnfinishedCmd("queue", "best", 1, []string{"u1"}, []types.VideoItem{makeVideo("id1", "video one")}); cmd != nil {
+	if cmd := m.updateQueueUnfinishedCmd("queue", "best", 1, []string{"u1"}, []types.VideoItem{makeVideo("id1", "video one")}); cmd != nil {
 		_ = cmd()
 	}
 
@@ -513,7 +538,7 @@ func TestModelUpdateSkipLastQueueItemCompletesQueue(t *testing.T) {
 		{Index: 1, Video: makeVideo("id1", "video one"), URL: "u1", Status: types.QueueStatusDownloading},
 	}
 
-	if cmd := updateQueueUnfinishedCmd("queue", "best", 1, []string{"u1"}, []types.VideoItem{makeVideo("id1", "video one")}); cmd != nil {
+	if cmd := m.updateQueueUnfinishedCmd("queue", "best", 1, []string{"u1"}, []types.VideoItem{makeVideo("id1", "video one")}); cmd != nil {
 		_ = cmd()
 	}
 
@@ -609,6 +634,62 @@ func TestModelUpdateStartResumeDownloadUsesVideoInfoFromUnfinishedItem(t *testin
 	}
 	if m.download.SelectedVideo.UploadDate != "20240101" {
 		t.Fatalf("SelectedVideo.UploadDate = %q, want %q", m.download.SelectedVideo.UploadDate, "20240101")
+	}
+}
+
+func TestModelUpdateStartResumeDownloadKeepsAudioSettings(t *testing.T) {
+	zone.NewGlobal()
+	t.Cleanup(zone.Close)
+
+	m := newQueueTestModel(t)
+
+	updated, cmd := m.Update(resumelist.StartDownloadMsg{
+		URL:      "https://www.youtube.com/watch?v=audio123",
+		FormatID: "251",
+		IsAudio:  true,
+		ABR:      128,
+		Title:    "Song",
+	})
+	m = updated.(*Model)
+
+	if cmd == nil {
+		t.Fatalf("expected non-nil download command")
+	}
+	if !m.download.IsAudioTab {
+		t.Fatalf("download.IsAudioTab = false, want true")
+	}
+	if m.download.IsQueue {
+		t.Fatalf("download.IsQueue = true, want false for a single resume")
+	}
+}
+
+func TestModelUpdateStartResumeQueueKeepsAudioSettings(t *testing.T) {
+	zone.NewGlobal()
+	t.Cleanup(zone.Close)
+
+	m := newQueueTestModel(t)
+
+	updated, cmd := m.Update(resumelist.StartDownloadMsg{
+		URL:      "https://www.youtube.com/watch?v=audio123",
+		URLs:     []string{"https://www.youtube.com/watch?v=audio123"},
+		FormatID: "ba/b",
+		IsAudio:  true,
+		ABR:      192,
+		Title:    "Playlist",
+	})
+	m = updated.(*Model)
+
+	if cmd == nil {
+		t.Fatalf("expected non-nil download command")
+	}
+	if !m.download.IsQueue {
+		t.Fatalf("download.IsQueue = false, want true")
+	}
+	if !m.download.QueueIsAudioTab {
+		t.Fatalf("download.QueueIsAudioTab = false, want true")
+	}
+	if m.download.QueueABR != 192 {
+		t.Fatalf("download.QueueABR = %v, want 192", m.download.QueueABR)
 	}
 }
 

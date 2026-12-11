@@ -182,7 +182,7 @@ func (m *Model) setupAndStartQueue(videos []types.VideoItem, formatID string, is
 		m.download.URL = medialink.ResolveVideoItemURL(videos[0])
 	}
 	m.setupQueueDownload(queueLabel, videos, formatID, isAudioTab, abr)
-	queueCmd := updateQueueUnfinishedCmd(queueLabel, formatID, m.download.QueueTotal, pendingQueueURLs(m.download.QueueItems), pendingQueueVideos(m.download.QueueItems))
+	queueCmd := m.updateQueueUnfinishedCmd(queueLabel, formatID, m.download.QueueTotal, pendingQueueURLs(m.download.QueueItems), pendingQueueVideos(m.download.QueueItems))
 
 	if len(m.download.QueueItems) > 0 {
 		m.download.QueueItems[0].Status = types.QueueStatusDownloading
@@ -295,7 +295,10 @@ func (m *Model) clearSelections() {
 	m.videolist.List.ResetSelected()
 }
 
-func updateQueueUnfinishedCmd(query, formatID string, remaining int, urls []string, videos []types.VideoItem) tea.Cmd {
+func (m *Model) updateQueueUnfinishedCmd(query, formatID string, remaining int, urls []string, videos []types.VideoItem) tea.Cmd {
+	isAudio := m.download.QueueIsAudioTab
+	abr := m.download.QueueABR
+
 	return func() tea.Msg {
 		label := strings.TrimSpace(query)
 		if label == "" {
@@ -320,6 +323,8 @@ func updateQueueUnfinishedCmd(query, formatID string, remaining int, urls []stri
 			FormatID:  formatID,
 			Title:     label,
 			Desc:      desc,
+			IsAudio:   isAudio,
+			ABR:       abr,
 			URLs:      urls,
 			Videos:    videos,
 			Timestamp: time.Now(),

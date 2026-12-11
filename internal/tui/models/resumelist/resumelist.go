@@ -22,6 +22,8 @@ type Item struct {
 	Videos   []types.VideoItem
 	TitleVal string
 	FormatID string
+	IsAudio  bool
+	ABR      float64
 	Desc     string
 }
 
@@ -53,6 +55,8 @@ type StartDownloadMsg struct {
 	URLs     []string
 	Videos   []types.VideoItem
 	FormatID string
+	IsAudio  bool
+	ABR      float64
 	Title    string
 }
 
@@ -114,6 +118,8 @@ func loadItems() ([]list.Item, error) {
 			Videos:   item.Videos,
 			TitleVal: item.Title,
 			FormatID: item.FormatID,
+			IsAudio:  item.IsAudio,
+			ABR:      item.ABR,
 			Desc:     item.Desc,
 		}
 	}
@@ -155,6 +161,8 @@ func (m Model) handleEnter() tea.Cmd {
 				URLs:     item.URLs,
 				Videos:   item.Videos,
 				FormatID: item.FormatID,
+				IsAudio:  item.IsAudio,
+				ABR:      item.ABR,
 				Title:    item.TitleVal,
 			}
 		}

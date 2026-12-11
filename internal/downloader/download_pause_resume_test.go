@@ -5,6 +5,8 @@ package downloader
 import (
 	"os/exec"
 	"testing"
+
+	"github.com/xdagiz/xytz/internal/ytdlp"
 )
 
 func TestPauseResume_NoProcessDoesNotAct(t *testing.T) {
@@ -25,9 +27,14 @@ func TestPauseResumeWithRunningProcess(t *testing.T) {
 	dm := NewDownloadManager()
 
 	cmd := exec.Command("sh", "-c", "sleep 5")
+	ytdlp.ConfigureProcessGroup(cmd)
 	if err := cmd.Start(); err != nil {
 		t.Fatalf("failed to start helper process: %v", err)
 	}
+	t.Cleanup(func() {
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+	})
 	dm.SetCmd(cmd)
 
 	if !PauseProcess(dm) {
@@ -42,9 +49,5 @@ func TestPauseResumeWithRunningProcess(t *testing.T) {
 	}
 	if dm.IsPaused() {
 		t.Fatalf("IsPaused = true after resume")
-	}
-
-	if err := cmd.Process.Kill(); err != nil {
-		t.Fatalf("kill helper: %v", err)
 	}
 }

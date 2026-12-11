@@ -29,6 +29,8 @@ type UnfinishedDownload struct {
 	Size       string            `json:"size,omitempty"`
 	SiteName   string            `json:"site_name,omitempty"`
 	UploadDate string            `json:"upload_date,omitempty"`
+	IsAudio    bool              `json:"is_audio,omitempty"`
+	ABR        float64           `json:"abr,omitempty"`
 	URLs       []string          `json:"urls,omitempty"`
 	Videos     []types.VideoItem `json:"videos,omitempty"`
 	Timestamp  time.Time         `json:"timestamp"`

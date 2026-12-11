@@ -6,6 +6,40 @@ import (
 	"time"
 )
 
+func TestUnfinishedAudioFieldsRoundTrip(t *testing.T) {
+	t.Setenv("XYTZ_DATA_DIR", t.TempDir())
+
+	entry := UnfinishedDownload{
+		URL:       "https://example.com/song",
+		Title:     "Song",
+		FormatID:  "251",
+		IsAudio:   true,
+		ABR:       128,
+		Timestamp: time.Now(),
+	}
+
+	if err := AddUnfinished(entry); err != nil {
+		t.Fatalf("AddUnfinished() error = %v", err)
+	}
+
+	downloads, err := LoadUnfinished()
+	if err != nil {
+		t.Fatalf("LoadUnfinished() error = %v", err)
+	}
+
+	if len(downloads) != 1 {
+		t.Fatalf("LoadUnfinished() length = %d, want 1", len(downloads))
+	}
+
+	if !downloads[0].IsAudio {
+		t.Errorf("IsAudio = false, want true")
+	}
+
+	if downloads[0].ABR != 128 {
+		t.Errorf("ABR = %v, want 128", downloads[0].ABR)
+	}
+}
+
 func TestAddUnfinishedValidation(t *testing.T) {
 	tmpDir, err := os.MkdirTemp("", "xytz-unfinished-test")
 	if err != nil {
