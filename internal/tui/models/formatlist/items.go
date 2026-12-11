@@ -51,9 +51,26 @@ func formatQuality(resolution string) string {
 }
 
 func isAudioOnlyFormat(f types.YtDlpFormat) bool {
-	return f.Acodec != "" &&
-		f.Acodec != "none" &&
-		(f.Vcodec == "" || f.Vcodec == "none")
+	if f.Acodec != "" && f.Acodec != "none" {
+		return f.Vcodec == "" || f.Vcodec == "none"
+	}
+
+	return f.Acodec == "" &&
+		(f.Vcodec == "" || f.Vcodec == "none") &&
+		(f.VideoExt == "" || f.VideoExt == "none") &&
+		f.AudioExt != "" && f.AudioExt != "none"
+}
+
+func isMuxedUnknownFormat(f types.YtDlpFormat) bool {
+	if f.Acodec != "" || f.Vcodec != "" {
+		return false
+	}
+
+	if f.VideoExt == "" || f.VideoExt == "none" {
+		return false
+	}
+
+	return f.Width > 0 || f.Height > 0 || resolutionHeight(f.Resolution) > 0
 }
 
 func baseFormatID(id string) string {
@@ -192,6 +209,28 @@ func bestPreferredAudio(formats []types.YtDlpFormat, allowDRC bool) (audioID str
 	return audioID, audioLang, ok
 }
 
+func bestAudioOnlyByABR(formats []types.YtDlpFormat, allowDRC bool) (audioID string, audioLang string, ok bool) {
+	bestABR := -1.0
+	for _, format := range formats {
+		if !isAudioOnlyFormat(format) {
+			continue
+		}
+
+		if !allowDRC && isDRCFormat(format.ID) {
+			continue
+		}
+
+		if format.ABR > bestABR {
+			bestABR = format.ABR
+			audioID = format.ID
+			audioLang = format.Language
+			ok = true
+		}
+	}
+
+	return audioID, audioLang, ok
+}
+
 func getPreferredAudioFormat(formats []types.YtDlpFormat) (audioID string, audioLang string) {
 	if id, lang, ok := bestPreferredAudio(formats, false); ok {
 		return id, lang
@@ -244,13 +283,8 @@ func getPreferredAudioFormat(formats []types.YtDlpFormat) (audioID string, audio
 		return id, lang
 	}
 
-	for _, format := range formats {
-		if format.Acodec != "none" && format.Acodec != "" &&
-			(format.Vcodec == "none" || format.Vcodec == "") {
-			audioID = format.ID
-			audioLang = format.Language
-			return audioID, audioLang
-		}
+	if id, lang, ok := bestAudioOnlyByABR(formats, true); ok {
+		return id, lang
 	}
 
 	fallbackABR := 0.0
@@ -352,7 +386,7 @@ func BuildFormatItems(formats []types.YtDlpFormat) (videoFormats, audioFormats, 
 		} else if isThumbnail {
 			formatType = "thumbnail"
 		} else if format.VideoExt != "" && format.VideoExt != "none" {
-			if format.AudioExt != "" && format.AudioExt != "none" {
+			if (format.AudioExt != "" && format.AudioExt != "none") || isMuxedUnknownFormat(format) {
 				formatType = "video+audio"
 				isVideoAudio = true
 			} else {

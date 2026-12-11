@@ -198,6 +198,62 @@ func TestGetPreferredAudioFormatOriginalNoteBeatsExactIDFallback(t *testing.T) {
 	}
 }
 
+func TestIsAudioOnlyFormatUsesContainerWhenCodecUnknown(t *testing.T) {
+	audio := types.YtDlpFormat{
+		ID: "hls-audio-128000-Audio", Ext: "mp4", Vcodec: "none",
+		AudioExt: "mp4", VideoExt: "none", Resolution: "audio only", ABR: 128,
+	}
+	if !isAudioOnlyFormat(audio) {
+		t.Fatal("expected unknown-codec audio track to be audio-only")
+	}
+
+	muxed := types.YtDlpFormat{
+		ID: "http-2176", Ext: "mp4", VideoExt: "mp4",
+		AudioExt: "none", Resolution: "1280x720", Height: 720,
+	}
+	if isAudioOnlyFormat(muxed) {
+		t.Fatal("expected unknown-codec muxed format not to be audio-only")
+	}
+}
+
+func TestBuildFormatItemsHandlesUnknownCodecs(t *testing.T) {
+	formats := []types.YtDlpFormat{
+		{ID: "hls-audio-32000-Audio", Ext: "mp4", Vcodec: "none", AudioExt: "mp4", VideoExt: "none", Resolution: "audio only", ABR: 32},
+		{ID: "hls-audio-128000-Audio", Ext: "mp4", Vcodec: "none", AudioExt: "mp4", VideoExt: "none", Resolution: "audio only", ABR: 128},
+		{ID: "http-2176", Ext: "mp4", VideoExt: "mp4", AudioExt: "none", Resolution: "1280x720", Height: 720, TBR: 2176, FilesizeApprox: 10798672},
+		{ID: "hls-613", Ext: "mp4", Vcodec: "avc1.640020", Acodec: "none", VideoExt: "mp4", AudioExt: "none", Resolution: "1280x720", Height: 720, TBR: 613.555},
+	}
+
+	video, audio, _, _ := BuildFormatItems(formats)
+
+	if len(audio) != 2 {
+		t.Fatalf("audio formats = %d, want 2", len(audio))
+	}
+
+	var muxedFound bool
+	var hlsPresetFound bool
+	for _, item := range video {
+		format := item.(types.FormatItem)
+		if format.FormatValue == "http-2176" {
+			muxedFound = true
+			if format.FormatType != "video+audio" {
+				t.Fatalf("http-2176 type = %q, want video+audio", format.FormatType)
+			}
+		}
+		if format.FormatValue == "hls-613+hls-audio-128000-Audio" {
+			hlsPresetFound = true
+		}
+	}
+
+	if !muxedFound {
+		t.Fatal("expected muxed unknown-codec format in video formats")
+	}
+
+	if !hlsPresetFound {
+		t.Fatal("expected video-only format paired with best audio")
+	}
+}
+
 func TestBuildFormatItemsUsesOriginalAudioAndSortsBestFirst(t *testing.T) {
 	formats := []types.YtDlpFormat{
 		{ID: "230", Acodec: "none", Vcodec: "avc1.4D401E", Resolution: "640x360", Ext: "mp4"},
