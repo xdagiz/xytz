@@ -8,6 +8,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	zone "github.com/lrstanley/bubblezone/v2"
 	"github.com/xdagiz/xytz/internal/config"
+	"github.com/xdagiz/xytz/internal/downloader"
 	appctx "github.com/xdagiz/xytz/internal/tui/context"
 	"github.com/xdagiz/xytz/internal/types"
 )
@@ -330,5 +331,93 @@ func TestSkipKeyIgnoredOutsideQueue(t *testing.T) {
 	}
 	if cmd != nil {
 		t.Fatalf("skip outside a queue must be a no-op, got %T", cmd())
+	}
+}
+
+func TestDownloadPhaseMessages(t *testing.T) {
+	tests := []struct {
+		name       string
+		msgs       []ProgressMsg
+		wantView   string
+		wantAbsent string
+		wantPhase  string
+		wantPct    float64
+	}{
+		{
+			name:     "before any phase",
+			wantView: "Preparing download...",
+			wantPct:  0,
+		},
+		{
+			name:      "video stream starts",
+			msgs:      []ProgressMsg{{Status: downloader.PhaseVideo}},
+			wantView:  "Downloading video...",
+			wantPhase: downloader.PhaseVideo,
+		},
+		{
+			name:      "audio stream resets progress",
+			msgs:      []ProgressMsg{{Percent: 100, Status: downloader.PhaseVideo}, {Status: downloader.PhaseAudio}},
+			wantView:  "Downloading audio...",
+			wantPhase: downloader.PhaseAudio,
+			wantPct:   0,
+		},
+		{
+			name:       "merging keeps progress and clears speed",
+			msgs:       []ProgressMsg{{Percent: 100, Speed: "2.00MiB/s", Eta: "00:00"}, {Status: "Merging video and audio"}},
+			wantView:   "Merging video and audio",
+			wantAbsent: "Speed:",
+			wantPhase:  "Merging video and audio",
+			wantPct:    1,
+		},
+		{
+			name:      "embedding metadata",
+			msgs:      []ProgressMsg{{Percent: 100}, {Status: "Embedding metadata"}},
+			wantView:  "Embedding metadata",
+			wantPhase: "Embedding metadata",
+			wantPct:   1,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m := NewModel(testAppCtx(t))
+			m.SelectedVideo = types.VideoItem{ID: "x", VideoTitle: "Video"}
+			m.Destination = "/downloads"
+
+			for _, msg := range tt.msgs {
+				updated, _ := m.Update(msg)
+				m = updated
+			}
+
+			view := m.View()
+			if !strings.Contains(view, tt.wantView) {
+				t.Fatalf("view missing %q, got:\n%s", tt.wantView, view)
+			}
+			if tt.wantAbsent != "" && strings.Contains(view, tt.wantAbsent) {
+				t.Fatalf("view should not contain %q, got:\n%s", tt.wantAbsent, view)
+			}
+			if m.Phase != tt.wantPhase {
+				t.Fatalf("Phase = %q, want %q", m.Phase, tt.wantPhase)
+			}
+			if m.Progress.Percent() != tt.wantPct {
+				t.Fatalf("progress = %v, want %v", m.Progress.Percent(), tt.wantPct)
+			}
+		})
+	}
+}
+
+func TestDownloadProgressKeepsPhaseOnEmptyStatus(t *testing.T) {
+	m := NewModel(testAppCtx(t))
+
+	updated, _ := m.Update(ProgressMsg{Percent: 25, Status: downloader.PhaseVideo})
+	m = updated
+	updated, _ = m.Update(ProgressMsg{Percent: 50})
+	m = updated
+
+	if m.Phase != downloader.PhaseVideo {
+		t.Fatalf("Phase = %q, want %q", m.Phase, downloader.PhaseVideo)
+	}
+	if m.Progress.Percent() != 0.5 {
+		t.Fatalf("progress = %v, want 0.5", m.Progress.Percent())
 	}
 }

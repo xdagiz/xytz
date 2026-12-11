@@ -526,7 +526,7 @@ func streamDownload(ctx context.Context, cmd *exec.Cmd, track types.SpotifyTrack
 	var wg sync.WaitGroup
 	capErr := stderrCapture{max: 8192}
 	readPipe := func(pipe io.Reader) {
-		parser := NewProgressParser()
+		parser := NewProgressParser(true)
 		parser.ReadPipe(pipe, func(percent float64, speed, eta, status, destination string) {
 			if onUpdate != nil {
 				onUpdate(ProgressEvent{

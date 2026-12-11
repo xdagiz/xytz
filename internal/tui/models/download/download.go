@@ -150,10 +150,16 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 		if m.ActiveOpID != "" && msg.OperationID != m.ActiveOpID {
 			return m, cmd
 		}
-		cmd = m.Progress.SetPercent(msg.Percent / 100.0)
+		if msg.Percent > 0 {
+			cmd = m.Progress.SetPercent(msg.Percent / 100.0)
+		} else if downloader.IsDownloadPhase(msg.Status) {
+			cmd = m.Progress.SetPercent(0)
+		}
 		m.CurrentSpeed = msg.Speed
 		m.CurrentETA = msg.Eta
-		m.Phase = msg.Status
+		if msg.Status != "" {
+			m.Phase = msg.Status
+		}
 		if msg.Destination != "" {
 			m.FileDestination = msg.Destination
 		}
@@ -338,6 +344,13 @@ func (m Model) countByStatus(status types.QueueStatus) int {
 	return count
 }
 
+func (m Model) displayPhase() string {
+	if m.Phase == "" {
+		return "Preparing download..."
+	}
+	return m.Phase + "..."
+}
+
 func (m Model) currentDisplayDestination() string {
 	if m.FileDestination != "" {
 		return m.FileDestination
@@ -372,7 +385,7 @@ func (m Model) View() string {
 		s.WriteString(models.VideoInfoView(m.ctx.Styles, m.SelectedVideo.Title(), m.SelectedVideo.Channel, m.URL, m.SelectedVideo.UploadDate, m.SelectedVideo.Duration, m.SelectedVideo.Views, m.FileSize, m.SiteName))
 	}
 
-	statusText := "⇣ Downloading"
+	statusText := "⇣ Preparing"
 	if m.QueueError != "" {
 		statusText = "✗ Download Failed"
 	} else if m.Completed {
@@ -382,11 +395,10 @@ func (m Model) View() string {
 	} else if m.Cancelled {
 		statusText = "✕ Cancelled"
 	} else if m.Phase != "" {
-		formatInfo := strings.TrimPrefix(m.Phase, "[download] ")
-		if formatInfo != "" && formatInfo != "[download]" {
-			statusText = "⇣ Downloading " + formatInfo
+		if downloader.IsDownloadPhase(m.Phase) {
+			statusText = "⇣ " + m.Phase
 		} else {
-			statusText = "⇣ Downloading"
+			statusText = "⚙ " + m.Phase
 		}
 	}
 
@@ -482,21 +494,25 @@ func (m Model) View() string {
 			s.WriteRune('\n')
 		}
 	} else {
-		if m.Progress.Percent() == 0 {
-			s.WriteString(m.ctx.Styles.MutedStyle.Render("Starting download..."))
-			s.WriteRune('\n')
-		} else {
+		if m.Progress.Percent() > 0 {
 			bar := m.ctx.Styles.ProgressContainer.Render(m.Progress.View())
 			s.WriteString(bar)
 			s.WriteRune('\n')
 
-			s.WriteString("Speed: " + m.ctx.Styles.SpeedStyle.Render(m.CurrentSpeed))
-			s.WriteRune('\n')
+			if m.CurrentSpeed != "" {
+				s.WriteString("Speed: " + m.ctx.Styles.SpeedStyle.Render(m.CurrentSpeed))
+				s.WriteRune('\n')
+			}
 
-			s.WriteString("Time remaining: " + m.ctx.Styles.TimeRemainingStyle.Render(m.CurrentETA))
-			s.WriteRune('\n')
+			if m.CurrentETA != "" {
+				s.WriteString("Time remaining: " + m.ctx.Styles.TimeRemainingStyle.Render(m.CurrentETA))
+				s.WriteRune('\n')
+			}
 
 			s.WriteString("Destination: " + m.ctx.Styles.DestinationStyle.Render(truncateDestinationTitle(m.currentDisplayDestination(), destinationTitleMaxLen)))
+			s.WriteRune('\n')
+		} else {
+			s.WriteString(m.ctx.Styles.MutedStyle.Render(m.displayPhase()))
 			s.WriteRune('\n')
 		}
 

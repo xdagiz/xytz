@@ -6,6 +6,7 @@ import (
 
 	zone "github.com/lrstanley/bubblezone/v2"
 	"github.com/xdagiz/xytz/internal/config"
+	"github.com/xdagiz/xytz/internal/downloader"
 	appctx "github.com/xdagiz/xytz/internal/tui/context"
 	"github.com/xdagiz/xytz/internal/tui/models/download"
 )
@@ -67,7 +68,7 @@ func TestProgressMsgProcessingStatus(t *testing.T) {
 func TestIsDownloadingAndDisplayPhase(t *testing.T) {
 	m := NewModel(testCtx(t))
 
-	m.Phase = "[download] format 251"
+	m.Phase = downloader.PhaseVideo
 	_ = m.Progress.SetPercent(0.4)
 	if !m.isDownloading() {
 		t.Fatal("expected isDownloading during transfer")

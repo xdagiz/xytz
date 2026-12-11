@@ -270,7 +270,7 @@ func (dm *DownloadManager) Run(req types.DownloadRequest, cfg *config.Config, on
 	)
 	capErr := stderrCapture{max: 8192}
 	readPipe := func(pipe io.Reader) {
-		parser := NewProgressParser()
+		parser := NewProgressParser(req.IsAudioTab)
 		parser.ReadPipe(pipe, func(percent float64, speed, eta, status, destination string) {
 			if destination != "" {
 				destMu.Lock()

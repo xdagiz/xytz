@@ -444,8 +444,7 @@ func (m Model) displayPhase() string {
 }
 
 func (m Model) isDownloading() bool {
-	phase := strings.TrimSpace(m.Phase)
-	return strings.HasPrefix(phase, "[download]") && m.Progress.Percent() > 0
+	return downloader.IsDownloadPhase(strings.TrimSpace(m.Phase)) && m.Progress.Percent() > 0
 }
 
 func isResetProgressStatus(status string) bool {
@@ -454,12 +453,7 @@ func isResetProgressStatus(status string) bool {
 }
 
 func isPostDownloadStatus(status string) bool {
-	s := strings.ToLower(strings.TrimSpace(status))
-	return strings.HasPrefix(s, "fetching cover") ||
-		strings.HasPrefix(s, "fetching lyrics") ||
-		strings.HasPrefix(s, "processing") ||
-		strings.HasPrefix(s, "[ffmpeg]") ||
-		strings.HasPrefix(s, "[process]")
+	return !downloader.IsDownloadPhase(strings.TrimSpace(status))
 }
 
 func (m *Model) togglePause() tea.Cmd {

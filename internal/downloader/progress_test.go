@@ -6,8 +6,6 @@ import (
 )
 
 func TestProgressParser_ParseLine(t *testing.T) {
-	parser := NewProgressParser()
-
 	tests := []struct {
 		name            string
 		line            string
@@ -23,7 +21,7 @@ func TestProgressParser_ParseLine(t *testing.T) {
 			wantPercent:     10.5,
 			wantSpeed:       "2.50MiB/s",
 			wantEta:         "00:20",
-			wantStatus:      "[download]",
+			wantStatus:      "",
 			wantDestination: "",
 		},
 		{
@@ -41,7 +39,7 @@ func TestProgressParser_ParseLine(t *testing.T) {
 			wantPercent:     0,
 			wantSpeed:       "",
 			wantEta:         "",
-			wantStatus:      "",
+			wantStatus:      "Downloading video",
 			wantDestination: "/home/user/Music/We Are 99% Human.f137.mp4",
 		},
 		{
@@ -59,7 +57,7 @@ func TestProgressParser_ParseLine(t *testing.T) {
 			wantPercent:     25.0,
 			wantSpeed:       "",
 			wantEta:         "",
-			wantStatus:      "[download]",
+			wantStatus:      "",
 			wantDestination: "",
 		},
 		{
@@ -77,7 +75,7 @@ func TestProgressParser_ParseLine(t *testing.T) {
 			wantPercent:     5.0,
 			wantSpeed:       "1.00MiB/s",
 			wantEta:         "01:30:45",
-			wantStatus:      "[download]",
+			wantStatus:      "",
 			wantDestination: "",
 		},
 		{
@@ -86,7 +84,7 @@ func TestProgressParser_ParseLine(t *testing.T) {
 			wantPercent:     0,
 			wantSpeed:       "",
 			wantEta:         "",
-			wantStatus:      "",
+			wantStatus:      "Downloading video",
 			wantDestination: "/path/to/video.mp4",
 		},
 		{
@@ -95,7 +93,7 @@ func TestProgressParser_ParseLine(t *testing.T) {
 			wantPercent:     0,
 			wantSpeed:       "",
 			wantEta:         "",
-			wantStatus:      "",
+			wantStatus:      "Downloading video",
 			wantDestination: "/path/to/video.webm",
 		},
 		{
@@ -104,7 +102,7 @@ func TestProgressParser_ParseLine(t *testing.T) {
 			wantPercent:     0,
 			wantSpeed:       "",
 			wantEta:         "",
-			wantStatus:      "",
+			wantStatus:      "Downloading audio",
 			wantDestination: "/path/to/audio.m4a",
 		},
 		{
@@ -113,8 +111,20 @@ func TestProgressParser_ParseLine(t *testing.T) {
 			wantPercent:     0,
 			wantSpeed:       "",
 			wantEta:         "",
-			wantStatus:      "",
+			wantStatus:      "Downloading audio",
 			wantDestination: "/path/to/audio.mp3",
+		},
+		{
+			name:            "audio format suffix marks x audio stream",
+			line:            "[download] Destination: /tmp/xfmt.fhls-audio-32000-Audio.mp4",
+			wantDestination: "/tmp/xfmt.fhls-audio-32000-Audio.mp4",
+			wantStatus:      "Downloading audio",
+		},
+		{
+			name:            "audio word in title does not mark video as audio",
+			line:            "[download] Destination: /tmp/Official Audio.f134.mp4",
+			wantDestination: "/tmp/Official Audio.f134.mp4",
+			wantStatus:      "Downloading video",
 		},
 		{
 			name:            "empty line",
@@ -140,7 +150,7 @@ func TestProgressParser_ParseLine(t *testing.T) {
 			wantPercent:     0.8,
 			wantSpeed:       "400KiB/s",
 			wantEta:         "23:13",
-			wantStatus:      "[download]",
+			wantStatus:      "",
 			wantDestination: "",
 		},
 		{
@@ -149,7 +159,7 @@ func TestProgressParser_ParseLine(t *testing.T) {
 			wantPercent:     60.0,
 			wantSpeed:       "1.2MB/s",
 			wantEta:         "",
-			wantStatus:      "[download]",
+			wantStatus:      "",
 			wantDestination: "",
 		},
 		{
@@ -167,7 +177,7 @@ func TestProgressParser_ParseLine(t *testing.T) {
 			wantPercent:     30.0,
 			wantSpeed:       "2.00MiB/s",
 			wantEta:         "00:10",
-			wantStatus:      "[download] format 248",
+			wantStatus:      "",
 			wantDestination: "",
 		},
 		{
@@ -176,7 +186,7 @@ func TestProgressParser_ParseLine(t *testing.T) {
 			wantPercent:     0,
 			wantSpeed:       "",
 			wantEta:         "",
-			wantStatus:      "",
+			wantStatus:      "Merging video and audio",
 			wantDestination: "/home/user/downloads/My Video.mp4",
 		},
 		{
@@ -185,7 +195,7 @@ func TestProgressParser_ParseLine(t *testing.T) {
 			wantPercent:     0,
 			wantSpeed:       "",
 			wantEta:         "",
-			wantStatus:      "",
+			wantStatus:      "Processing",
 			wantDestination: "/home/user/downloads/My Song.mp3",
 		},
 		{
@@ -194,13 +204,40 @@ func TestProgressParser_ParseLine(t *testing.T) {
 			wantPercent:     0,
 			wantSpeed:       "",
 			wantEta:         "",
-			wantStatus:      "",
+			wantStatus:      "Extracting audio",
 			wantDestination: "/home/user/downloads/My Song.mp3",
+		},
+		{
+			name:       "metadata",
+			line:       `[Metadata] Adding metadata to "/home/user/downloads/My Video.mp4"`,
+			wantStatus: "Embedding metadata",
+		},
+		{
+			name:       "thumbnail",
+			line:       `[EmbedThumbnail] Adding thumbnail to "/home/user/downloads/My Video.mp4"`,
+			wantStatus: "Embedding thumbnail",
+		},
+		{
+			name:       "subtitles",
+			line:       `[EmbedSubtitle] Embedding subtitles in "/home/user/downloads/My Video.mp4"`,
+			wantStatus: "Embedding subtitles",
+		},
+		{
+			name:            "remux",
+			line:            `[VideoRemuxer] Remuxing video from webm to mp4; Destination: /home/user/downloads/My Video.mp4`,
+			wantStatus:      "Remuxing video",
+			wantDestination: "/home/user/downloads/My Video.mp4",
+		},
+		{
+			name:       "fixup",
+			line:       `[FixupM3u8] Fixing MPEG-TS in MP4 container of "/home/user/downloads/My Video.mp4"`,
+			wantStatus: "Fixing container",
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			parser := NewProgressParser(false)
 			gotPercent, gotSpeed, gotEta, gotStatus, gotDestination := parser.ParseLine(tt.line)
 			if gotPercent != tt.wantPercent {
 				t.Errorf("ParseLine() percent = %v, want %v", gotPercent, tt.wantPercent)
@@ -274,7 +311,7 @@ func TestProgressParser_ReadPipeMultiLineCapturesLastDestination(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			parser := NewProgressParser()
+			parser := NewProgressParser(false)
 			pipe := strings.NewReader(tt.lines)
 
 			var lastDestination string
@@ -318,13 +355,13 @@ func TestReadPipeSequenceContract(t *testing.T) {
 				"[download] 100% of  5.00MiB at 2.00MiB/s ETA 00:00\n" +
 				"[Merger] Merging formats into \"/tmp/v.mp4\"\n",
 			want: []progressEvent{
-				{destination: "/tmp/v.f137.mp4"},
+				{destination: "/tmp/v.f137.mp4", status: "Downloading video"},
 				{percent: 0, speed: "5.00MiB/s", eta: "00:10"},
-				{percent: 55.5, speed: "4.00MiB/s", eta: "00:06", status: "[download]"},
-				{percent: 100, speed: "5.00MiB/s", eta: "00:00", status: "[download]"},
-				{destination: "/tmp/v.f140.m4a"},
-				{percent: 100, speed: "2.00MiB/s", eta: "00:00", status: "[download]"},
-				{destination: "/tmp/v.mp4"},
+				{percent: 55.5, speed: "4.00MiB/s", eta: "00:06"},
+				{percent: 100, speed: "5.00MiB/s", eta: "00:00"},
+				{destination: "/tmp/v.f140.m4a", status: "Downloading audio"},
+				{percent: 100, speed: "2.00MiB/s", eta: "00:00"},
+				{destination: "/tmp/v.mp4", status: "Merging video and audio"},
 			},
 		},
 		{
@@ -335,9 +372,9 @@ func TestReadPipeSequenceContract(t *testing.T) {
 				"[download] 100% of  8.00MiB at 4.00MiB/s ETA 00:00\n" +
 				"[ExtractAudio] Destination: /tmp/s.mp3\n",
 			want: []progressEvent{
-				{destination: "/tmp/s.m4a"},
-				{percent: 100, speed: "4.00MiB/s", eta: "00:00", status: "[download]"},
-				{destination: "/tmp/s.mp3"},
+				{destination: "/tmp/s.m4a", status: "Downloading audio"},
+				{percent: 100, speed: "4.00MiB/s", eta: "00:00"},
+				{destination: "/tmp/s.mp3", status: "Extracting audio"},
 			},
 		},
 		{
@@ -346,15 +383,33 @@ func TestReadPipeSequenceContract(t *testing.T) {
 				"[download] Destination: /tmp/We Are 99% Human.f137.mp4\n" +
 				"[download]  42.0% of 50.00MiB at 5.00MiB/s ETA 00:05\n",
 			want: []progressEvent{
-				{destination: "/tmp/We Are 99% Human.f137.mp4"},
-				{percent: 42, speed: "5.00MiB/s", eta: "00:05", status: "[download]"},
+				{destination: "/tmp/We Are 99% Human.f137.mp4", status: "Downloading video"},
+				{percent: 42, speed: "5.00MiB/s", eta: "00:05"},
+			},
+		},
+		{
+			name: "post processing keeps reporting phases after merge",
+			lines: "" +
+				"[download] Destination: /tmp/v.f137.mp4\n" +
+				"[download] 100% of 50.00MiB at 5.00MiB/s ETA 00:00\n" +
+				"[download] Destination: /tmp/v.f140.m4a\n" +
+				"[download] 100% of  5.00MiB at 2.00MiB/s ETA 00:00\n" +
+				"[Merger] Merging formats into \"/tmp/v.mp4\"\n" +
+				"[Metadata] Adding metadata to \"/tmp/v.mp4\"\n",
+			want: []progressEvent{
+				{destination: "/tmp/v.f137.mp4", status: "Downloading video"},
+				{percent: 100, speed: "5.00MiB/s", eta: "00:00"},
+				{destination: "/tmp/v.f140.m4a", status: "Downloading audio"},
+				{percent: 100, speed: "2.00MiB/s", eta: "00:00"},
+				{destination: "/tmp/v.mp4", status: "Merging video and audio"},
+				{status: "Embedding metadata"},
 			},
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			parser := NewProgressParser()
+			parser := NewProgressParser(false)
 
 			var got []progressEvent
 			parser.ReadPipe(strings.NewReader(tt.lines), func(percent float64, speed, eta, status, destination string) {
@@ -370,5 +425,29 @@ func TestReadPipeSequenceContract(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestProgressParserAudioOnlyLabelsEveryStreamAsAudio(t *testing.T) {
+	parser := NewProgressParser(true)
+
+	_, _, _, status, _ := parser.ParseLine("[download] Destination: /tmp/track.webm")
+	if status != PhaseAudio {
+		t.Fatalf("status = %q, want %q", status, PhaseAudio)
+	}
+}
+
+func TestProgressParserLabelsSecondStreamAsAudio(t *testing.T) {
+	parser := NewProgressParser(false)
+
+	parser.ParseLine("[info] abc: Downloading 1 format(s): 248+251")
+	_, _, _, first, _ := parser.ParseLine("[download] Destination: /tmp/v.f248.webm")
+	_, _, _, second, _ := parser.ParseLine("[download] Destination: /tmp/v.f251.webm")
+
+	if first != PhaseVideo {
+		t.Fatalf("first status = %q, want %q", first, PhaseVideo)
+	}
+	if second != PhaseAudio {
+		t.Fatalf("second status = %q, want %q", second, PhaseAudio)
 	}
 }
