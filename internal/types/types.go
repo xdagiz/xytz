@@ -220,8 +220,7 @@ type PlaylistsSearchResultMsg struct {
 }
 
 type GoBackMsg struct {
-	From State
-	To   State
+	To State
 }
 
 type ShowToastMsg struct {

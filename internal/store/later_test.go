@@ -1,6 +1,7 @@
 package store
 
 import (
+	"errors"
 	"os"
 	"sync"
 	"testing"
@@ -24,7 +25,7 @@ func TestAddLaterValidation(t *testing.T) {
 			Title:   "Test",
 			AddedAt: time.Now(),
 		})
-		if err != ErrInvalidLaterEntry {
+		if !errors.Is(err, ErrInvalidLaterEntry) {
 			t.Fatalf("AddLater() error = %v, want ErrInvalidLaterEntry", err)
 		}
 	})
@@ -35,7 +36,7 @@ func TestAddLaterValidation(t *testing.T) {
 			Title:   "",
 			AddedAt: time.Now(),
 		})
-		if err != ErrInvalidLaterEntry {
+		if !errors.Is(err, ErrInvalidLaterEntry) {
 			t.Fatalf("AddLater() error = %v, want ErrInvalidLaterEntry", err)
 		}
 	})
@@ -219,7 +220,7 @@ func TestLaterCapacityFIFO(t *testing.T) {
 	defer cleanup()
 
 	base := time.Now()
-	for i := 0; i < smallCap; i++ {
+	for i := range smallCap {
 		entry := LaterEntry{
 			URL:     "https://example.com/" + string(rune('a'+i)),
 			Title:   "T",
@@ -271,16 +272,14 @@ func TestLaterConcurrent(t *testing.T) {
 	defer cleanup()
 
 	var wg sync.WaitGroup
-	for i := 0; i < 10; i++ {
-		wg.Add(1)
-		go func(i int) {
-			defer wg.Done()
+	for i := range 10 {
+		wg.Go(func() {
 			_ = AddLater(LaterEntry{
 				URL:     "https://example.com/" + string(rune('a'+i)),
 				Title:   "T",
 				AddedAt: time.Now(),
 			})
-		}(i)
+		})
 	}
 	wg.Wait()
 

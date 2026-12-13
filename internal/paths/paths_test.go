@@ -43,14 +43,10 @@ func TestGetDataDir(t *testing.T) {
 
 func TestEnsureDirExists(t *testing.T) {
 	t.Run("creates directory", func(t *testing.T) {
-		tmpDir, err := os.MkdirTemp("", "xytz-test")
-		if err != nil {
-			t.Fatalf("Failed to create temp dir: %v", err)
-		}
-		defer os.RemoveAll(tmpDir)
+		tmpDir := t.TempDir()
 
 		testDir := tmpDir + "/newdir"
-		err = EnsureDirExists(testDir)
+		err := EnsureDirExists(testDir)
 		if err != nil {
 			t.Errorf("EnsureDirExists() error = %v", err)
 		}
@@ -66,27 +62,19 @@ func TestEnsureDirExists(t *testing.T) {
 	})
 
 	t.Run("succeeds if directory exists", func(t *testing.T) {
-		tmpDir, err := os.MkdirTemp("", "xytz-test")
-		if err != nil {
-			t.Fatalf("Failed to create temp dir: %v", err)
-		}
-		defer os.RemoveAll(tmpDir)
+		tmpDir := t.TempDir()
 
-		err = EnsureDirExists(tmpDir)
+		err := EnsureDirExists(tmpDir)
 		if err != nil {
 			t.Errorf("EnsureDirExists() error = %v", err)
 		}
 	})
 
 	t.Run("creates nested directories", func(t *testing.T) {
-		tmpDir, err := os.MkdirTemp("", "xytz-test")
-		if err != nil {
-			t.Fatalf("Failed to create temp dir: %v", err)
-		}
-		defer os.RemoveAll(tmpDir)
+		tmpDir := t.TempDir()
 
 		nestedDir := tmpDir + "/level1/level2/level3"
-		err = EnsureDirExists(nestedDir)
+		err := EnsureDirExists(nestedDir)
 		if err != nil {
 			t.Errorf("EnsureDirExists() error = %v", err)
 		}

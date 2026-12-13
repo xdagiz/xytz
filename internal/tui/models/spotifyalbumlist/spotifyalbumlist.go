@@ -203,10 +203,10 @@ func (m Model) selectedItem() (SelectableTrackItem, bool) {
 	return SelectableTrackItem{}, false
 }
 
-func (m *Model) toggleSelection() tea.Cmd {
+func (m *Model) toggleSelection() {
 	st, ok := m.selectedItem()
 	if !ok || !st.Playable || st.ID == "" {
-		return nil
+		return
 	}
 
 	if i := slices.IndexFunc(m.SelectedTracks, func(t types.SpotifyAlbumTrack) bool { return t.ID == st.ID }); i >= 0 {
@@ -216,7 +216,6 @@ func (m *Model) toggleSelection() tea.Cmd {
 	}
 
 	m.UpdateListItems()
-	return nil
 }
 
 func (m *Model) selectAllOrClear() {
@@ -317,8 +316,8 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 			return m.handleEnter()
 
 		case key.Matches(msg, keys.Keys.SelectToggle):
-			cmd = m.toggleSelection()
-			return m, cmd
+			m.toggleSelection()
+			return m, nil
 
 		case key.Matches(msg, keys.Keys.SelectAll):
 			m.selectAllOrClear()
@@ -335,7 +334,7 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 		case msg.String() == "esc", msg.String() == "b":
 			if !m.List.SettingFilter() && !m.List.IsFiltered() {
 				return m, func() tea.Msg {
-					return types.GoBackMsg{From: types.StateSpotifyAlbumList, To: types.StateSearchInput}
+					return types.GoBackMsg{To: types.StateSearchInput}
 				}
 			}
 			m.List.SetFilterState(list.Unfiltered)

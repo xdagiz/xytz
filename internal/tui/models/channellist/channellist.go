@@ -150,7 +150,7 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 		case "esc", "b":
 			if !m.List.IsFiltered() {
 				return m, func() tea.Msg {
-					return types.GoBackMsg{From: types.StateChannelList, To: types.StateSearchInput}
+					return types.GoBackMsg{To: types.StateSearchInput}
 				}
 			}
 			m.List.SetFilterState(list.Unfiltered)

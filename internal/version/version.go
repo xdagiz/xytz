@@ -38,10 +38,7 @@ func CompareVersions(a, b string) int {
 	aparts := strings.Split(na, ".")
 	bparts := strings.Split(nb, ".")
 
-	maxLen := len(aparts)
-	if len(bparts) > maxLen {
-		maxLen = len(bparts)
-	}
+	maxLen := max(len(aparts), len(bparts))
 
 	for i := range maxLen {
 		var ai, bi int

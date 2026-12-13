@@ -19,11 +19,7 @@ func TestLoadHistory(t *testing.T) {
 	})
 
 	t.Run("loads existing history file", func(t *testing.T) {
-		tmpDir, err := os.MkdirTemp("", "xytz-history-test")
-		if err != nil {
-			t.Fatalf("Failed to create temp dir: %v", err)
-		}
-		defer os.RemoveAll(tmpDir)
+		tmpDir := t.TempDir()
 
 		t.Setenv("XYTZ_DATA_DIR", tmpDir)
 		historyPath := GetHistoryFilePath()
@@ -47,11 +43,7 @@ func TestLoadHistory(t *testing.T) {
 	})
 
 	t.Run("ignores empty lines", func(t *testing.T) {
-		tmpDir, err := os.MkdirTemp("", "xytz-history-test")
-		if err != nil {
-			t.Fatalf("Failed to create temp dir: %v", err)
-		}
-		defer os.RemoveAll(tmpDir)
+		tmpDir := t.TempDir()
 
 		t.Setenv("XYTZ_DATA_DIR", tmpDir)
 		historyPath := GetHistoryFilePath()
@@ -80,15 +72,11 @@ func TestSaveHistory(t *testing.T) {
 	})
 
 	t.Run("saves new query", func(t *testing.T) {
-		tmpDir, err := os.MkdirTemp("", "xytz-history-test")
-		if err != nil {
-			t.Fatalf("Failed to create temp dir: %v", err)
-		}
-		defer os.RemoveAll(tmpDir)
+		tmpDir := t.TempDir()
 
 		t.Setenv("XYTZ_DATA_DIR", tmpDir)
 
-		err = SaveHistory("new query")
+		err := SaveHistory("new query")
 		if err != nil {
 			t.Errorf("SaveHistory() error = %v", err)
 		}
@@ -104,11 +92,7 @@ func TestSaveHistory(t *testing.T) {
 	})
 
 	t.Run("moves existing query to top", func(t *testing.T) {
-		tmpDir, err := os.MkdirTemp("", "xytz-history-test")
-		if err != nil {
-			t.Fatalf("Failed to create temp dir: %v", err)
-		}
-		defer os.RemoveAll(tmpDir)
+		tmpDir := t.TempDir()
 
 		t.Setenv("XYTZ_DATA_DIR", tmpDir)
 		historyPath := GetHistoryFilePath()
@@ -117,7 +101,7 @@ func TestSaveHistory(t *testing.T) {
 			t.Fatalf("Failed to write history file: %v", err)
 		}
 
-		err = SaveHistory("query2")
+		err := SaveHistory("query2")
 		if err != nil {
 			t.Errorf("SaveHistory() error = %v", err)
 		}

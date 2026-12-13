@@ -204,7 +204,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.startPlaylistURLSearch(msg)
 
 	case types.GoBackMsg:
-		return m, m.goBack(msg.From, msg.To)
+		return m, m.goBack(msg.To)
 
 	case search.SetThemeMsg:
 		return m.setTheme(msg)
@@ -1333,7 +1333,7 @@ func (m *Model) startPlaylistURLSearch(msg search.StartPlaylistURLMsg) (tea.Mode
 	return m, tea.Batch(cmd, m.Spinner.Tick)
 }
 
-func (m *Model) goBack(from types.State, to types.State) tea.Cmd {
+func (m *Model) goBack(to types.State) tea.Cmd {
 	switch to {
 	case types.StateSearchInput:
 		switch m.State {
@@ -1711,7 +1711,7 @@ func (m *Model) onKeyPress(msg tea.KeyPressMsg) tea.Cmd {
 		switch msg.String() {
 		case "b":
 			if !m.videolist.List.SettingFilter() {
-				return goBackCmd(types.StateVideoList, types.StateSearchInput)
+				return goBackCmd(types.StateSearchInput)
 			}
 
 		case "esc":
@@ -1721,7 +1721,7 @@ func (m *Model) onKeyPress(msg tea.KeyPressMsg) tea.Cmd {
 			}
 
 			if !m.videolist.List.SettingFilter() && !m.videolist.List.IsFiltered() {
-				return goBackCmd(types.StateVideoList, types.StateSearchInput)
+				return goBackCmd(types.StateSearchInput)
 			}
 		}
 
@@ -1776,7 +1776,7 @@ func (m *Model) onKeyPress(msg tea.KeyPressMsg) tea.Cmd {
 						target = types.StateLaterList
 					}
 					m.formatOrigin = ""
-					return goBackCmd(types.StateFormatList, target)
+					return goBackCmd(target)
 				}
 			}
 		}
@@ -1797,7 +1797,7 @@ func (m *Model) onKeyPress(msg tea.KeyPressMsg) tea.Cmd {
 					target = types.StateLaterList
 				}
 				m.downloadOrigin = ""
-				return goBackCmd(types.StateDownload, target)
+				return goBackCmd(target)
 			}
 			m.ErrMsg = ""
 			return func() tea.Msg {
@@ -1823,7 +1823,7 @@ func (m *Model) onKeyPress(msg tea.KeyPressMsg) tea.Cmd {
 				}
 			}
 		case "b", "esc":
-			return goBackCmd(types.StateSpotifyTrack, types.StateSearchInput)
+			return goBackCmd(types.StateSearchInput)
 		}
 
 	case types.StateSpotifyAlbumList:

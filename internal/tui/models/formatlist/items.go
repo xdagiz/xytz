@@ -2,6 +2,7 @@ package formatlist
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -74,19 +75,12 @@ func isMuxedUnknownFormat(f types.YtDlpFormat) bool {
 }
 
 func baseFormatID(id string) string {
-	if i := strings.Index(id, "-"); i >= 0 {
-		return id[:i]
-	}
-	return id
+	base, _, _ := strings.Cut(id, "-")
+	return base
 }
 
 func isDRCFormat(id string) bool {
-	for _, part := range strings.Split(id, "-") {
-		if part == "drc" {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(strings.Split(id, "-"), "drc")
 }
 
 func hasOriginalNote(note string) bool {

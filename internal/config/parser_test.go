@@ -32,8 +32,7 @@ thumbnail_timeout_ms: 250
 	}
 
 	t.Run("--config has highest priority", func(t *testing.T) {
-		_ = os.Setenv(ConfigEnvVar, filepath.Join(tmpDir, "env-config.yaml"))
-		t.Cleanup(func() { _ = os.Unsetenv(ConfigEnvVar) })
+		t.Setenv(ConfigEnvVar, filepath.Join(tmpDir, "env-config.yaml"))
 
 		resolved, err := Load(Location{ConfigFlag: flagPath})
 		if err != nil {
@@ -63,8 +62,7 @@ thumbnail_timeout_ms: 250
 		if err := os.WriteFile(envPath, []byte(envCfg), 0o644); err != nil {
 			t.Fatalf("write env config: %v", err)
 		}
-		_ = os.Setenv(ConfigEnvVar, envPath)
-		t.Cleanup(func() { _ = os.Unsetenv(ConfigEnvVar) })
+		t.Setenv(ConfigEnvVar, envPath)
 
 		resolved, err := Load(Location{})
 		if err != nil {

@@ -9,7 +9,7 @@ func TestFetchManagerConcurrentBeginCancelNoRace(t *testing.T) {
 	fm := NewFetchManager()
 
 	var wg sync.WaitGroup
-	for i := 0; i < 64; i++ {
+	for range 64 {
 		wg.Add(2)
 		go func() {
 			defer wg.Done()

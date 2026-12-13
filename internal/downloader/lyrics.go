@@ -106,7 +106,7 @@ func fetchLyrics(ctx context.Context, artist, title string, duration float64) (s
 	params.Set("artist_name", artist)
 	client := &http.Client{Timeout: lyricsTimeout}
 	var lastErr error
-	for attempt := 0; attempt < lyricsMaxAttempts; attempt++ {
+	for attempt := range lyricsMaxAttempts {
 		if attempt > 0 {
 			timer := time.NewTimer(time.Duration(attempt) * lyricsBackoff)
 			select {
@@ -159,7 +159,7 @@ func fetchLyricsOnce(ctx context.Context, client *http.Client, params url.Values
 	}
 	var entries []lrclibEntry
 	if err := json.Unmarshal(body, &entries); err != nil {
-		return "", false, false, fmt.Errorf("lyrics API error: %v", err)
+		return "", false, false, fmt.Errorf("lyrics API error: %w", err)
 	}
 	sawInstrumental := false
 	for _, e := range entries {

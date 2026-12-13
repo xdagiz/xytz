@@ -94,7 +94,7 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 			}
 			if zone.Get(m.prefix + "cancel").InBounds(msg) {
 				return m, func() tea.Msg {
-					return types.GoBackMsg{From: types.StatePlaylistOpts, To: types.StateVideoList}
+					return types.GoBackMsg{To: types.StateVideoList}
 				}
 			}
 			for i := range m.Presets {
@@ -136,7 +136,7 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 
 		case key.Matches(msg, keys.Keys.PlaylistCancel):
 			return m, func() tea.Msg {
-				return types.GoBackMsg{From: types.StatePlaylistOpts, To: types.StateVideoList}
+				return types.GoBackMsg{To: types.StateVideoList}
 			}
 
 		case key.Matches(msg, keys.Keys.Up):

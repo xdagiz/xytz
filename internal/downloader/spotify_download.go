@@ -310,7 +310,7 @@ func (dm *DownloadManager) RunSpotifyTrack(req types.StartSpotifyTrackDownloadMs
 	if req.OutputDir != "" {
 		downloadPath = req.OutputDir
 		if err := os.MkdirAll(downloadPath, 0o755); err != nil {
-			return SpotifyRunResult{}, fmt.Errorf("failed to create output directory: %v", err)
+			return SpotifyRunResult{}, fmt.Errorf("failed to create output directory: %w", err)
 		}
 	}
 
@@ -321,7 +321,7 @@ func (dm *DownloadManager) RunSpotifyTrack(req types.StartSpotifyTrackDownloadMs
 
 	finalPath, err := uniqueAudioPath(downloadPath, baseName, format)
 	if err != nil {
-		return SpotifyRunResult{}, fmt.Errorf("failed to create output path: %v", err)
+		return SpotifyRunResult{}, fmt.Errorf("failed to create output path: %w", err)
 	}
 
 	stem := strings.TrimSuffix(filepath.Base(finalPath), "."+format)
@@ -552,7 +552,7 @@ func streamDownload(ctx context.Context, cmd *exec.Cmd, track types.SpotifyTrack
 	err = pipes.waitDrained(cmd, &wg)
 	if err != nil {
 		if reason := capErr.lastReason(); reason != "" {
-			return fmt.Errorf("%s (%v)", reason, err)
+			return fmt.Errorf("%s (%w)", reason, err)
 		}
 	}
 	return err

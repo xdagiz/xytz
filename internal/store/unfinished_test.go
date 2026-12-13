@@ -1,6 +1,7 @@
 package store
 
 import (
+	"errors"
 	"os"
 	"testing"
 	"time"
@@ -41,11 +42,7 @@ func TestUnfinishedAudioFieldsRoundTrip(t *testing.T) {
 }
 
 func TestAddUnfinishedValidation(t *testing.T) {
-	tmpDir, err := os.MkdirTemp("", "xytz-unfinished-test")
-	if err != nil {
-		t.Fatalf("Failed to create temp dir: %v", err)
-	}
-	defer os.RemoveAll(tmpDir)
+	tmpDir := t.TempDir()
 
 	t.Setenv("XYTZ_DATA_DIR", tmpDir)
 
@@ -62,7 +59,7 @@ func TestAddUnfinishedValidation(t *testing.T) {
 			t.Errorf("AddUnfinished() with empty URL should return error")
 		}
 
-		if err != ErrInvalidUnfinishedDownload {
+		if !errors.Is(err, ErrInvalidUnfinishedDownload) {
 			t.Errorf("AddUnfinished() error = %v, want ErrInvalidUnfinishedDownload", err)
 		}
 	})
@@ -80,7 +77,7 @@ func TestAddUnfinishedValidation(t *testing.T) {
 			t.Errorf("AddUnfinished() with empty title should return error")
 		}
 
-		if err != ErrInvalidUnfinishedDownload {
+		if !errors.Is(err, ErrInvalidUnfinishedDownload) {
 			t.Errorf("AddUnfinished() error = %v, want ErrInvalidUnfinishedDownload", err)
 		}
 	})
@@ -98,7 +95,7 @@ func TestAddUnfinishedValidation(t *testing.T) {
 			t.Errorf("AddUnfinished() with empty URL and title should return error")
 		}
 
-		if err != ErrInvalidUnfinishedDownload {
+		if !errors.Is(err, ErrInvalidUnfinishedDownload) {
 			t.Errorf("AddUnfinished() error = %v, want ErrInvalidUnfinishedDownload", err)
 		}
 	})
@@ -179,11 +176,7 @@ func TestLoadUnfinished(t *testing.T) {
 	})
 
 	t.Run("loads existing unfinished downloads file", func(t *testing.T) {
-		tmpDir, err := os.MkdirTemp("", "xytz-unfinished-test")
-		if err != nil {
-			t.Fatalf("Failed to create temp dir: %v", err)
-		}
-		defer os.RemoveAll(tmpDir)
+		tmpDir := t.TempDir()
 
 		t.Setenv("XYTZ_DATA_DIR", tmpDir)
 
@@ -223,11 +216,7 @@ func TestLoadUnfinished(t *testing.T) {
 
 func TestRemoveUnfinished(t *testing.T) {
 	t.Run("removes existing download by URL", func(t *testing.T) {
-		tmpDir, err := os.MkdirTemp("", "xytz-unfinished-test")
-		if err != nil {
-			t.Fatalf("Failed to create temp dir: %v", err)
-		}
-		defer os.RemoveAll(tmpDir)
+		tmpDir := t.TempDir()
 
 		t.Setenv("XYTZ_DATA_DIR", tmpDir)
 
@@ -249,7 +238,7 @@ func TestRemoveUnfinished(t *testing.T) {
 		if err := os.WriteFile(unfinishedPath, []byte(content), 0o644); err != nil {
 			t.Fatalf("Failed to write unfinished file: %v", err)
 		}
-		err = RemoveUnfinished("https://example.com/video1")
+		err := RemoveUnfinished("https://example.com/video1")
 		if err != nil {
 			t.Errorf("RemoveUnfinished() error = %v", err)
 		}
@@ -269,11 +258,7 @@ func TestRemoveUnfinished(t *testing.T) {
 	})
 
 	t.Run("does nothing for non-existent URL", func(t *testing.T) {
-		tmpDir, err := os.MkdirTemp("", "xytz-unfinished-test")
-		if err != nil {
-			t.Fatalf("Failed to create temp dir: %v", err)
-		}
-		defer os.RemoveAll(tmpDir)
+		tmpDir := t.TempDir()
 
 		t.Setenv("XYTZ_DATA_DIR", tmpDir)
 
@@ -289,7 +274,7 @@ func TestRemoveUnfinished(t *testing.T) {
 		if err := os.WriteFile(unfinishedPath, []byte(content), 0o644); err != nil {
 			t.Fatalf("Failed to write unfinished file: %v", err)
 		}
-		err = RemoveUnfinished("https://example.com/nonexistent")
+		err := RemoveUnfinished("https://example.com/nonexistent")
 		if err != nil {
 			t.Errorf("RemoveUnfinished() error = %v", err)
 		}
@@ -305,11 +290,7 @@ func TestRemoveUnfinished(t *testing.T) {
 	})
 
 	t.Run("handles empty file", func(t *testing.T) {
-		tmpDir, err := os.MkdirTemp("", "xytz-unfinished-test")
-		if err != nil {
-			t.Fatalf("Failed to create temp dir: %v", err)
-		}
-		defer os.RemoveAll(tmpDir)
+		tmpDir := t.TempDir()
 
 		t.Setenv("XYTZ_DATA_DIR", tmpDir)
 
@@ -317,7 +298,7 @@ func TestRemoveUnfinished(t *testing.T) {
 		if err := os.WriteFile(unfinishedPath, []byte("[]"), 0o644); err != nil {
 			t.Fatalf("Failed to write unfinished file: %v", err)
 		}
-		err = RemoveUnfinished("https://example.com/video1")
+		err := RemoveUnfinished("https://example.com/video1")
 		if err != nil {
 			t.Errorf("RemoveUnfinished() error = %v", err)
 		}
@@ -326,11 +307,7 @@ func TestRemoveUnfinished(t *testing.T) {
 
 func TestGetUnfinishedByURL(t *testing.T) {
 	t.Run("finds existing download by URL", func(t *testing.T) {
-		tmpDir, err := os.MkdirTemp("", "xytz-unfinished-test")
-		if err != nil {
-			t.Fatalf("Failed to create temp dir: %v", err)
-		}
-		defer os.RemoveAll(tmpDir)
+		tmpDir := t.TempDir()
 
 		t.Setenv("XYTZ_DATA_DIR", tmpDir)
 
@@ -368,11 +345,7 @@ func TestGetUnfinishedByURL(t *testing.T) {
 	})
 
 	t.Run("returns nil for non-existent URL", func(t *testing.T) {
-		tmpDir, err := os.MkdirTemp("", "xytz-unfinished-test")
-		if err != nil {
-			t.Fatalf("Failed to create temp dir: %v", err)
-		}
-		defer os.RemoveAll(tmpDir)
+		tmpDir := t.TempDir()
 
 		t.Setenv("XYTZ_DATA_DIR", tmpDir)
 

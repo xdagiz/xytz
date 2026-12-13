@@ -90,7 +90,7 @@ func TestAppTeaTransitionBackFromvideolistToSearchInput(t *testing.T) {
 		m.videolist.SetItems([]types.VideoItem{{ID: "abc", VideoTitle: "A"}})
 	})
 
-	updated, _ := m.Update(types.GoBackMsg{From: types.StateVideoList, To: types.StateSearchInput})
+	updated, _ := m.Update(types.GoBackMsg{To: types.StateSearchInput})
 	m = updated.(*Model)
 
 	if m.State != types.StateSearchInput {
@@ -680,7 +680,7 @@ func TestGoBackFromResumeResetsList(t *testing.T) {
 	})
 	m.resumeList.List.SetItems([]list.Item{resumelist.Item{URL: "u1", TitleVal: "V"}})
 
-	updated, cmd := m.Update(types.GoBackMsg{From: types.StateResumeList, To: types.StateSearchInput})
+	updated, cmd := m.Update(types.GoBackMsg{To: types.StateSearchInput})
 	m = updated.(*Model)
 
 	if m.State != types.StateSearchInput {
@@ -701,7 +701,7 @@ func TestGoBackFromLaterResetsList(t *testing.T) {
 	})
 	m.laterList.List.SetItems([]list.Item{laterlist.Item{URL: "u1", TitleVal: "V"}})
 
-	updated, cmd := m.Update(types.GoBackMsg{From: types.StateLaterList, To: types.StateSearchInput})
+	updated, cmd := m.Update(types.GoBackMsg{To: types.StateSearchInput})
 	m = updated.(*Model)
 
 	if m.State != types.StateSearchInput {

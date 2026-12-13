@@ -376,10 +376,7 @@ func (m Model) queueListView() string {
 
 	const windowSize = 5
 
-	current := m.QueueIndex - 1
-	if current < 0 {
-		current = 0
-	}
+	current := max(m.QueueIndex-1, 0)
 	if current >= len(m.QueueItems) {
 		current = len(m.QueueItems) - 1
 	}

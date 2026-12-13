@@ -3,6 +3,7 @@ package ytdlp
 import (
 	"bufio"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os/exec"
@@ -116,7 +117,7 @@ func RunYTDLP[T any](mgr Cancellable, ytDlpPath string, args []string, parse fun
 
 			item, err := parse(line)
 			if err != nil {
-				if err == ErrSkippedLiveShort {
+				if errors.Is(err, ErrSkippedLiveShort) {
 					skipped++
 					return
 				}
@@ -337,8 +338,8 @@ func FriendlyYTDLError(stderrLines []string, searchURL string, err error) string
 func lastYTDLErrorLine(stderrLines []string) string {
 	msg := ""
 	for _, line := range stderrLines {
-		if idx := strings.Index(line, "ERROR:"); idx >= 0 {
-			msg = strings.TrimSpace(line[idx+len("ERROR:"):])
+		if _, after, ok := strings.Cut(line, "ERROR:"); ok {
+			msg = strings.TrimSpace(after)
 		}
 	}
 	if msg == "" {

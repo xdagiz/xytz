@@ -1,14 +1,15 @@
 package search
 
 import (
+	"slices"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
 )
 
 func seedHistory(m Model, queries ...string) Model {
-	for i := len(queries) - 1; i >= 0; i-- {
-		m.History.AddLocal(queries[i])
+	for _, query := range slices.Backward(queries) {
+		m.History.AddLocal(query)
 	}
 	return m
 }

@@ -260,8 +260,8 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 	var inputCmd tea.Cmd
 
 	if m.Help.Visible {
-		if updated, cmd, handled := m.handleHelpInput(msg); handled {
-			return updated, cmd
+		if updated, handled := m.handleHelpInput(msg); handled {
+			return updated, nil
 		}
 	}
 
@@ -444,7 +444,7 @@ func openURLCmd(url string) tea.Cmd {
 	}
 }
 
-func (m Model) handleHelpInput(msg tea.Msg) (Model, tea.Cmd, bool) {
+func (m Model) handleHelpInput(msg tea.Msg) (Model, bool) {
 	if keyMsg, ok := msg.(tea.KeyPressMsg); ok {
 		switch keyMsg.String() {
 		case "esc":
@@ -453,7 +453,7 @@ func (m Model) handleHelpInput(msg tea.Msg) (Model, tea.Cmd, bool) {
 	}
 
 	m.Help, _ = m.Help.Update(msg)
-	return m, nil, true
+	return m, true
 }
 
 func (m Model) handleEnterKey() (Model, tea.Cmd) {

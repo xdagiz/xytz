@@ -7,6 +7,7 @@ import (
 	"io"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -48,13 +49,13 @@ func (c *stderrCapture) Write(p []byte) (int, error) {
 func (c *stderrCapture) lastReason() string {
 	lines := strings.Split(string(c.buf), "\n")
 	last := ""
-	for i := len(lines) - 1; i >= 0; i-- {
-		ln := strings.TrimSpace(lines[i])
+	for _, raw := range slices.Backward(lines) {
+		ln := strings.TrimSpace(raw)
 		if ln == "" {
 			continue
 		}
-		if idx := strings.Index(ln, "ERROR:"); idx >= 0 {
-			return strings.TrimSpace(ln[idx+len("ERROR:"):])
+		if _, after, ok := strings.Cut(ln, "ERROR:"); ok {
+			return strings.TrimSpace(after)
 		}
 		if last == "" {
 			last = ln
@@ -244,7 +245,7 @@ func (dm *DownloadManager) Run(req types.DownloadRequest, cfg *config.Config, on
 	if err := cmd.Start(); err != nil {
 		pipes.closeAll()
 		log.Error("start error", "err", err)
-		return "", fmt.Errorf("start error: %v", err)
+		return "", fmt.Errorf("start error: %w", err)
 	}
 
 	stopGroupWatch := context.AfterFunc(ctx, func() {

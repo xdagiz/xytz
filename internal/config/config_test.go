@@ -10,11 +10,7 @@ import (
 )
 
 func TestLoad(t *testing.T) {
-	tmpDir, err := os.MkdirTemp("", "xytz-test")
-	if err != nil {
-		t.Fatalf("Failed to create temp dir: %v", err)
-	}
-	defer os.RemoveAll(tmpDir)
+	tmpDir := t.TempDir()
 
 	t.Setenv("XYTZ_CONFIG_DIR", tmpDir)
 
@@ -111,11 +107,7 @@ search_limit: 25
 }
 
 func TestSave(t *testing.T) {
-	tmpDir, err := os.MkdirTemp("", "xytz-test")
-	if err != nil {
-		t.Fatalf("Failed to create temp dir: %v", err)
-	}
-	defer os.RemoveAll(tmpDir)
+	tmpDir := t.TempDir()
 
 	t.Setenv("XYTZ_CONFIG_DIR", tmpDir)
 
@@ -329,11 +321,7 @@ func TestThumbnailProtocol_DefaultAuto(t *testing.T) {
 }
 
 func TestLoad_ThumbnailProtocol(t *testing.T) {
-	tmpDir, err := os.MkdirTemp("", "xytz-test")
-	if err != nil {
-		t.Fatalf("Failed to create temp dir: %v", err)
-	}
-	defer os.RemoveAll(tmpDir)
+	tmpDir := t.TempDir()
 
 	t.Setenv("XYTZ_CONFIG_DIR", tmpDir)
 
@@ -390,11 +378,7 @@ func TestValidate_ThumbnailQuality(t *testing.T) {
 }
 
 func TestLoad_ThumbnailQuality(t *testing.T) {
-	tmpDir, err := os.MkdirTemp("", "xytz-test")
-	if err != nil {
-		t.Fatalf("Failed to create temp dir: %v", err)
-	}
-	defer os.RemoveAll(tmpDir)
+	tmpDir := t.TempDir()
 
 	t.Setenv("XYTZ_CONFIG_DIR", tmpDir)
 
@@ -417,11 +401,7 @@ thumbnail_quality: medium
 }
 
 func TestThumbnailQuality_DefaultsWhenOmitted(t *testing.T) {
-	tmpDir, err := os.MkdirTemp("", "xytz-test")
-	if err != nil {
-		t.Fatalf("Failed to create temp dir: %v", err)
-	}
-	defer os.RemoveAll(tmpDir)
+	tmpDir := t.TempDir()
 
 	t.Setenv("XYTZ_CONFIG_DIR", tmpDir)
 

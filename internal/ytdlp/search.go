@@ -144,7 +144,6 @@ func executeItemSearchYTDLP[T any](
 	searchLimit int,
 	cookiesBrowser, cookiesFile string,
 	parse func(string) (T, error),
-	rawFailLabel string,
 	noneFound string,
 	build func(items []T, errStr string) any,
 ) any {
@@ -216,7 +215,7 @@ func ChannelsSearchResults(em *ExecManager, cfg *config.Config, query string, se
 	searchURL := "https://www.youtube.com/results?search_query=" + url.QueryEscape(query) + "&sp=EgIQAg%253D%253D"
 
 	return executeItemSearchYTDLP(em, cfg, searchURL, searchLimit, cookiesBrowser, cookiesFile,
-		ParseChannelItem, "channel search failed", "No channels found",
+		ParseChannelItem, "No channels found",
 		func(items []types.ChannelItem, errStr string) any {
 			return types.ChannelsSearchResultMsg{Channels: items, Err: errStr}
 		})
@@ -228,7 +227,7 @@ func PlaylistsSearchResults(em *ExecManager, cfg *config.Config, query string, s
 	searchURL := "https://www.youtube.com/results?search_query=" + url.QueryEscape(query) + "&sp=EgIQAw%253D%253D"
 
 	return executeItemSearchYTDLP(em, cfg, searchURL, searchLimit, cookiesBrowser, cookiesFile,
-		ParsePlaylistItem, "playlist search failed", "No playlists found",
+		ParsePlaylistItem, "No playlists found",
 		func(items []types.PlaylistItem, errStr string) any {
 			return types.PlaylistsSearchResultMsg{Playlists: items, Err: errStr}
 		})
@@ -249,14 +248,7 @@ func filteredVideoResults(em *ExecManager, cfg *config.Config, scopeURL string, 
 		effective = 25
 	}
 
-	fetchLimit := effective * 4
-	if fetchLimit < effective+20 {
-		fetchLimit = effective + 20
-	}
-
-	if fetchLimit > 200 {
-		fetchLimit = 200
-	}
+	fetchLimit := min(max(effective*4, effective+20), 200)
 
 	raw := executeYTDLP(em, cfg, scopeURL, fetchLimit, cookiesBrowser, cookiesFile)
 	return filterSearchResult(raw, filter, effective)
@@ -310,7 +302,7 @@ func matchesScopeFilter(video types.VideoItem, needle string) bool {
 	}
 
 	haystack := strings.ToLower(video.VideoTitle + " " + video.Channel + " " + video.ID)
-	for _, word := range strings.Fields(needle) {
+	for word := range strings.FieldsSeq(needle) {
 		if !strings.Contains(haystack, word) {
 			return false
 		}

@@ -7,9 +7,11 @@ linters:
     # - godot
     # - godox
     # - gomoddirectives
+    - errorlint
     - goprintffuncname
     # - gosec
     - misspell
+    - modernize
     # - nakedret
     # - nestif
     # - nilerr
@@ -21,8 +23,9 @@ linters:
     - sqlclosecheck
     - staticcheck
     - tparallel
+    - unparam
+    - usetesting
     # - unconvert
-    # - unparam
     - whitespace
     # - wrapcheck
   disable:

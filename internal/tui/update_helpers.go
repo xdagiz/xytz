@@ -196,9 +196,9 @@ func (m *Model) setupAndStartQueue(videos []types.VideoItem, formatID string, is
 	return m, queueCmd
 }
 
-func goBackCmd(from types.State, to types.State) tea.Cmd {
+func goBackCmd(to types.State) tea.Cmd {
 	return func() tea.Msg {
-		return types.GoBackMsg{From: from, To: to}
+		return types.GoBackMsg{To: to}
 	}
 }
 
