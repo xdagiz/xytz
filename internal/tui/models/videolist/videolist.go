@@ -24,6 +24,42 @@ import (
 	zone "github.com/lrstanley/bubblezone/v2"
 )
 
+type ChannelTab int
+
+const (
+	ChannelTabVideos ChannelTab = iota
+	ChannelTabShorts
+)
+
+var (
+	channelTabNames = []string{"Videos", "Shorts"}
+	channelTabPaths = []string{"videos", "shorts"}
+)
+
+func ChannelTabForPath(path string) ChannelTab {
+	if strings.EqualFold(strings.TrimSpace(path), "shorts") {
+		return ChannelTabShorts
+	}
+
+	return ChannelTabVideos
+}
+
+func (t ChannelTab) Path() string {
+	if int(t) < 0 || int(t) >= len(channelTabPaths) {
+		return channelTabPaths[0]
+	}
+
+	return channelTabPaths[t]
+}
+
+func (t ChannelTab) String() string {
+	if int(t) < 0 || int(t) >= len(channelTabNames) {
+		return channelTabNames[0]
+	}
+
+	return channelTabNames[t]
+}
+
 type Model struct {
 	ctx              *appctx.AppContext
 	Width            int
@@ -33,6 +69,8 @@ type Model struct {
 	IsChannelSearch  bool
 	IsPlaylistSearch bool
 	ChannelName      string
+	ChannelURL       string
+	ChannelTab       ChannelTab
 	PlaylistName     string
 	PlaylistURL      string
 	ErrMsg           string
@@ -94,6 +132,10 @@ type OpenPlaylistConfirmMsg struct {
 	SelectedVideo types.VideoItem
 }
 
+type ChannelTabChangedMsg struct {
+	Tab ChannelTab
+}
+
 func (m *Model) ApplyTheme() {
 	m.applyListDelegate()
 	s := textinput.DefaultStyles(true)
@@ -126,33 +168,34 @@ func (m Model) Init() tea.Cmd {
 }
 
 func (m Model) View() string {
-	var (
-		s           strings.Builder
-		headerText  string
-		headerStyle lipgloss.Style
-	)
+	var s strings.Builder
+	var headerText string
+
+	if m.IsChannelSearch {
+		if m.CurrentQuery != "" {
+			headerText = fmt.Sprintf("Channel @%s matching: %s", m.ChannelName, utils.Truncate(m.CurrentQuery, 30))
+		} else {
+			headerText = fmt.Sprintf("Channel @%s", m.ChannelName)
+		}
+	} else if m.IsPlaylistSearch {
+		if m.CurrentQuery != "" && m.CurrentQuery != m.PlaylistName {
+			headerText = fmt.Sprintf("Playlist: %s matching: %s", m.PlaylistName, utils.Truncate(m.CurrentQuery, 30))
+		} else {
+			headerText = fmt.Sprintf("Playlist: %s", m.PlaylistName)
+		}
+	} else {
+		headerText = fmt.Sprintf("Search Results for: %s", utils.Truncate(m.CurrentQuery, 30))
+	}
+
+	s.WriteString(m.ctx.Styles.SectionHeaderStyle.Render(headerText))
+	s.WriteRune('\n')
+
+	if m.IsChannelSearch {
+		s.WriteString(m.ctx.Styles.FormatContainerStyle.Render(m.renderChannelTabs()))
+		s.WriteRune('\n')
+	}
 
 	if m.ErrMsg != "" {
-		if m.IsChannelSearch {
-			if m.CurrentQuery != "" {
-				headerText = fmt.Sprintf("Videos for channel @%s matching: %s", m.ChannelName, utils.Truncate(m.CurrentQuery, 30))
-			} else {
-				headerText = fmt.Sprintf("Videos for channel @%s", m.ChannelName)
-			}
-		} else if m.IsPlaylistSearch {
-			if m.CurrentQuery != "" && m.CurrentQuery != m.PlaylistName {
-				headerText = fmt.Sprintf("Playlist: %s matching: %s", m.PlaylistName, utils.Truncate(m.CurrentQuery, 30))
-			} else {
-				headerText = fmt.Sprintf("Playlist: %s", m.PlaylistName)
-			}
-		} else {
-			headerText = fmt.Sprintf("Search Results for: %s", utils.Truncate(m.CurrentQuery, 30))
-		}
-
-		headerStyle = m.ctx.Styles.SectionHeaderStyle
-		s.WriteString(headerStyle.Render(headerText))
-		s.WriteRune('\n')
-
 		entity := strings.TrimSpace(m.CurrentQuery)
 		if m.IsChannelSearch && strings.TrimSpace(m.ChannelName) != "" {
 			entity = "@" + strings.TrimSpace(m.ChannelName)
@@ -162,30 +205,29 @@ func (m Model) View() string {
 
 		s.WriteString(models.ErrorBlockView(m.ctx.Styles, models.DescribeError(m.ErrMsg, entity)))
 		return s.String()
-	} else if m.IsChannelSearch {
-		if m.CurrentQuery != "" {
-			headerText = fmt.Sprintf("Videos for channel @%s matching: %s", m.ChannelName, utils.Truncate(m.CurrentQuery, 30))
-		} else {
-			headerText = fmt.Sprintf("Videos for channel @%s", m.ChannelName)
-		}
-		headerStyle = m.ctx.Styles.SectionHeaderStyle
-	} else if m.IsPlaylistSearch {
-		if m.CurrentQuery != "" && m.CurrentQuery != m.PlaylistName {
-			headerText = fmt.Sprintf("Playlist: %s matching: %s", m.PlaylistName, utils.Truncate(m.CurrentQuery, 30))
-		} else {
-			headerText = fmt.Sprintf("Playlist: %s", m.PlaylistName)
-		}
-		headerStyle = m.ctx.Styles.SectionHeaderStyle
-	} else {
-		headerText = fmt.Sprintf("Search Results for: %s", utils.Truncate(m.CurrentQuery, 30))
-		headerStyle = m.ctx.Styles.SectionHeaderStyle
 	}
 
-	s.WriteString(headerStyle.Render(headerText))
-	s.WriteRune('\n')
 	s.WriteString(m.ctx.Styles.ListContainer.Render(m.List.View()))
-
 	return s.String()
+}
+
+func (m Model) renderChannelTabs() string {
+	var tabBar strings.Builder
+
+	for i, name := range channelTabNames {
+		style := m.ctx.Styles.TabInactiveStyle
+		if ChannelTab(i) == m.ChannelTab {
+			style = m.ctx.Styles.TabActiveStyle
+		}
+
+		if i > 0 {
+			tabBar.WriteString(" ")
+		}
+
+		tabBar.WriteString(zone.Mark(m.prefix+"channel_tab_"+strconv.Itoa(i), style.Render(" "+name+" ")))
+	}
+
+	return tabBar.String()
 }
 
 func (m Model) HandleResize(w, h int) Model {
@@ -201,6 +243,14 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.MouseReleaseMsg:
 		if msg.Button == tea.MouseLeft && !m.List.SettingFilter() {
+			if m.IsChannelSearch {
+				for i := range channelTabNames {
+					if zone.Get(m.prefix + "channel_tab_" + strconv.Itoa(i)).InBounds(msg) {
+						return m.setChannelTab(ChannelTab(i))
+					}
+				}
+			}
+
 			for i := range m.List.Items() {
 				if zone.Get(m.prefix + strconv.Itoa(i)).InBounds(msg) {
 					if i != m.List.Index() {
@@ -224,6 +274,15 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 	case tea.KeyPressMsg:
 		if m.List.SettingFilter() {
 			break
+		}
+
+		if m.IsChannelSearch {
+			switch {
+			case key.Matches(msg, keys.Keys.TabNext):
+				return m.cycleChannelTab(1)
+			case key.Matches(msg, keys.Keys.TabPrev):
+				return m.cycleChannelTab(-1)
+			}
 		}
 
 		switch {
@@ -287,6 +346,22 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 
 	m.List, listCmd = m.List.Update(msg)
 	return m, listCmd
+}
+
+func (m Model) setChannelTab(tab ChannelTab) (Model, tea.Cmd) {
+	if tab == m.ChannelTab {
+		return m, nil
+	}
+
+	m.ChannelTab = tab
+	return m, func() tea.Msg {
+		return ChannelTabChangedMsg{Tab: tab}
+	}
+}
+
+func (m Model) cycleChannelTab(delta int) (Model, tea.Cmd) {
+	next := (int(m.ChannelTab) + delta + len(channelTabPaths)) % len(channelTabPaths)
+	return m.setChannelTab(ChannelTab(next))
 }
 
 func (m Model) isVideoSelected(video types.VideoItem) bool {

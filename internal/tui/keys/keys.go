@@ -15,6 +15,7 @@ type KeyMap struct {
 	IsQueue             bool
 	HasQueueError       bool
 	SelectedVideosCount int
+	HasChannelTabs      bool
 	PauseSupported      bool
 
 	Up   key.Binding
@@ -85,6 +86,13 @@ func (k *KeyMap) ShortHelp() []key.Binding {
 		}
 		if k.SelectedVideosCount > 0 {
 			return []key.Binding{k.QuitCtrlC, k.Download, k.Back}
+		}
+		if k.HasChannelTabs {
+			return []key.Binding{
+				k.QuitCtrlC, k.Back, k.TabNext, k.PlayVideo, k.Download,
+				k.SelectToggle, k.SelectAll, k.DownloadAll,
+				k.GoToChannel, k.CopyURL, k.SaveForLater,
+			}
 		}
 		return []key.Binding{
 			k.QuitCtrlC, k.Back, k.PlayVideo, k.Download,
@@ -164,11 +172,15 @@ func (k *KeyMap) FullHelp() [][]key.Binding {
 
 	switch k.CurrentState {
 	case types.StateVideoList:
-		sections = append(sections, []key.Binding{
+		videoKeys := []key.Binding{
 			k.PlayVideo, k.Download, k.SelectToggle, k.SelectAll,
 			k.DownloadAll, k.GoToChannel, k.CopyURL, k.SaveForLater,
 			k.Back, k.Quit,
-		})
+		}
+		if k.HasChannelTabs {
+			videoKeys = append([]key.Binding{k.TabNext}, videoKeys...)
+		}
+		sections = append(sections, videoKeys)
 
 	case types.StateSpotifyAlbumList:
 		sections = append(sections, []key.Binding{

@@ -111,6 +111,11 @@ func TestExtractChannelUsername(t *testing.T) {
 			expected: "username",
 		},
 		{
+			name:     "youtube @ URL with shorts path",
+			input:    "https://www.youtube.com/@username/shorts",
+			expected: "username",
+		},
+		{
 			name:     "youtube @ URL with slash",
 			input:    "https://www.youtube.com/@username/",
 			expected: "username",
@@ -123,6 +128,11 @@ func TestExtractChannelUsername(t *testing.T) {
 		{
 			name:     "channel URL with query",
 			input:    "https://www.youtube.com/channel/UCxyz123?view=0",
+			expected: "UCxyz123",
+		},
+		{
+			name:     "channel URL with shorts path",
+			input:    "https://www.youtube.com/channel/UCxyz123/shorts",
 			expected: "UCxyz123",
 		},
 		{
@@ -265,9 +275,19 @@ func TestBuildChannelURL(t *testing.T) {
 			expected: "https://www.youtube.com/@username/videos",
 		},
 		{
+			name:     "from @username with shorts",
+			input:    "@username/shorts",
+			expected: "https://www.youtube.com/@username/shorts",
+		},
+		{
 			name:     "from plain username",
 			input:    "username",
 			expected: "https://www.youtube.com/@username/videos",
+		},
+		{
+			name:     "from plain username with shorts",
+			input:    "username/shorts",
+			expected: "https://www.youtube.com/@username/shorts",
 		},
 		{
 			name:     "from channel ID",
@@ -285,6 +305,11 @@ func TestBuildChannelURL(t *testing.T) {
 			expected: "https://www.youtube.com/@username/videos",
 		},
 		{
+			name:     "from @ URL with shorts",
+			input:    "https://www.youtube.com/@username/shorts",
+			expected: "https://www.youtube.com/@username/shorts",
+		},
+		{
 			name:     "from channel URL",
 			input:    "https://www.youtube.com/channel/UCxyz123abc",
 			expected: "https://www.youtube.com/channel/UCxyz123abc/videos",
@@ -293,6 +318,11 @@ func TestBuildChannelURL(t *testing.T) {
 			name:     "from channel URL with videos",
 			input:    "https://www.youtube.com/channel/UCxyz123abc/videos",
 			expected: "https://www.youtube.com/channel/UCxyz123abc/videos",
+		},
+		{
+			name:     "from channel URL with shorts",
+			input:    "https://www.youtube.com/channel/UCxyz123abc/shorts",
+			expected: "https://www.youtube.com/channel/UCxyz123abc/shorts",
 		},
 		{
 			name:     "empty string",
@@ -363,6 +393,11 @@ func TestParseSearchQuery(t *testing.T) {
 			expected: "https://www.youtube.com/@username/videos",
 		},
 		{
+			name:     "at username with shorts",
+			query:    "@username/shorts",
+			expected: "https://www.youtube.com/@username/shorts",
+		},
+		{
 			name:     "at username with numbers",
 			query:    "@channel123",
 			expected: "https://www.youtube.com/@channel123/videos",
@@ -386,6 +421,11 @@ func TestParseSearchQuery(t *testing.T) {
 			name:     "channel URL with videos path",
 			query:    "https://www.youtube.com/channel/UCxyz123/videos",
 			expected: "https://www.youtube.com/channel/UCxyz123/videos",
+		},
+		{
+			name:     "channel URL with shorts path",
+			query:    "https://www.youtube.com/channel/UCxyz123/shorts",
+			expected: "https://www.youtube.com/channel/UCxyz123/shorts",
 		},
 		{
 			name:     "c custom URL",

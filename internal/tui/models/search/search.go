@@ -518,7 +518,10 @@ func commandSpecs() []commandSpec {
 			prefill:  "/channel ",
 			spaceErr: "Channel username cannot contain spaces",
 			run: func(m *Model, args string) tea.Msg {
-				return types.StartChannelURLMsg{ChannelName: medialink.ExtractChannelUsername(args)}
+				return types.StartChannelURLMsg{
+					URL:         args,
+					ChannelName: medialink.ExtractChannelUsername(args),
+				}
 			},
 		},
 		{

@@ -58,6 +58,8 @@ type Model struct {
 	LoadingType      string
 	CurrentQuery     string
 	CurrentSiteName  string
+	channelTabCache  map[videolist.ChannelTab]types.SearchResultMsg
+	channelLoadSeq   uint64
 	SelectedVideo    types.VideoItem
 	ErrMsg           string
 	ToastMsg         string
@@ -151,14 +153,14 @@ func (m *Model) initCommandFromOptions() tea.Cmd {
 		m.CurrentQuery = resolved.DisplayQuery()
 		m.videolist.IsChannelSearch = true
 		m.videolist.IsPlaylistSearch = false
-		m.videolist.ChannelName = resolved.Scope
+		m.videolist.ChannelName = medialink.ExtractChannelUsername(resolved.Scope)
+		m.videolist.ChannelURL = medialink.ChannelBaseURL(resolved.Scope)
+		m.videolist.ChannelTab = videolist.ChannelTabForPath(medialink.ExtractChannelTab(resolved.Scope))
 		m.videolist.PlaylistURL = ""
 		if resolved.Filter != "" {
 			m.videolist.CurrentQuery = resolved.Filter
-			cmd = m.performChannelFilteredSearchCmd(resolved.Scope, resolved.Filter)
-			return cmd
 		}
-		cmd = m.performChannelSearchCmd(resolved.Scope)
+		cmd = m.startChannelLoad(m.videolist.ChannelURL, m.videolist.CurrentQuery)
 		return cmd
 
 	case config.SearchModeVideo:

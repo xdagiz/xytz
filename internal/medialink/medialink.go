@@ -76,28 +76,28 @@ func ExtractChannelUsername(input string) string {
 	input = strings.TrimSpace(input)
 
 	if after, ok := strings.CutPrefix(input, "@"); ok {
-		return after
+		return channelUsernameSegment(after)
 	}
 
 	if strings.Contains(input, "youtube.com/@") {
-		if result := extractAfterDelimiter(input, "@", "/"); result != "" {
+		if result := extractAfterDelimiter(input, "@", "/", "?", "#"); result != "" {
 			return result
 		}
 	}
 
 	if strings.Contains(input, "/channel/") {
-		if result := extractAfterDelimiter(input, "/channel/", "?"); result != "" {
+		if result := extractAfterDelimiter(input, "/channel/", "?", "/", "#"); result != "" {
 			return result
 		}
 	}
 
 	if strings.Contains(input, "/c/") {
-		if result := extractAfterDelimiter(input, "/c/", "/"); result != "" {
+		if result := extractAfterDelimiter(input, "/c/", "/", "?", "#"); result != "" {
 			return result
 		}
 	}
 
-	return input
+	return channelUsernameSegment(input)
 }
 
 func ExtractPlaylistID(input string) string {
@@ -145,23 +145,90 @@ func BuildChannelURL(input string) string {
 	input = strings.TrimSpace(input)
 
 	if strings.Contains(input, "youtube.com") {
-		channelURL := input
-		if !strings.HasSuffix(channelURL, "/videos") {
-			channelURL = strings.TrimSuffix(channelURL, "/") + "/videos"
+		parsed, err := url.Parse(input)
+		if err != nil {
+			channelURL := strings.TrimSuffix(input, "/")
+			if !isChannelTab(channelTabName(channelURL)) {
+				channelURL += "/videos"
+			}
+			return channelURL
+		}
+
+		path := strings.TrimSuffix(parsed.Path, "/")
+		if !isChannelTab(channelTabName(path)) {
+			path += "/videos"
+		}
+		parsed.Path = path
+
+		return parsed.String()
+	}
+
+	if strings.HasPrefix(input, "@") {
+		username, tab := splitChannelInput(input)
+		return "https://www.youtube.com/@" + url.PathEscape(username) + "/" + tab
+	}
+
+	if strings.HasPrefix(input, "UC") {
+		channelID, tab := splitChannelInput(input)
+		return "https://www.youtube.com/channel/" + url.PathEscape(channelID) + "/" + tab
+	}
+
+	username, tab := splitChannelInput(input)
+	return "https://www.youtube.com/@" + url.PathEscape(username) + "/" + tab
+}
+
+func ExtractChannelTab(input string) string {
+	channelURL := BuildChannelURL(input)
+	parsed, err := url.Parse(channelURL)
+	if err != nil {
+		if tab := channelTabName(channelURL); isChannelTab(tab) {
+			return strings.ToLower(tab)
+		}
+
+		return "videos"
+	}
+
+	if tab := channelTabName(parsed.Path); isChannelTab(tab) {
+		return strings.ToLower(tab)
+	}
+
+	return "videos"
+}
+
+func ChannelBaseURL(input string) string {
+	channelURL := BuildChannelURL(input)
+	parsed, err := url.Parse(channelURL)
+	if err != nil {
+		if tab := channelTabName(channelURL); isChannelTab(tab) {
+			return strings.TrimSuffix(channelURL, "/"+tab)
 		}
 
 		return channelURL
 	}
 
-	if strings.HasPrefix(input, "@") {
-		return "https://www.youtube.com/" + input + "/videos"
+	path := strings.TrimSuffix(parsed.Path, "/")
+	if tab := channelTabName(path); isChannelTab(tab) {
+		path = strings.TrimSuffix(path, "/"+tab)
+	}
+	parsed.Path = path
+
+	return parsed.String()
+}
+
+func BuildChannelTabURL(input, tab string) string {
+	tab = strings.ToLower(strings.TrimSpace(tab))
+	if !isChannelTab(tab) {
+		tab = "videos"
 	}
 
-	if strings.HasPrefix(input, "UC") {
-		return "https://www.youtube.com/channel/" + input + "/videos"
+	channelURL := ChannelBaseURL(input)
+	parsed, err := url.Parse(channelURL)
+	if err != nil {
+		return strings.TrimSuffix(channelURL, "/") + "/" + tab
 	}
 
-	return "https://www.youtube.com/@" + url.PathEscape(input) + "/videos"
+	parsed.Path = strings.TrimSuffix(parsed.Path, "/") + "/" + tab
+	return parsed.String()
 }
 
 func IsValidURL(input string) bool {
@@ -269,6 +336,50 @@ func extractAfterDelimiter(s, delimiter string, trailingDelimiters ...string) st
 	}
 
 	return result
+}
+
+func channelUsernameSegment(input string) string {
+	if idx := strings.IndexAny(input, "/?#"); idx >= 0 {
+		return input[:idx]
+	}
+
+	return input
+}
+
+func channelTabName(path string) string {
+	path = strings.TrimSuffix(path, "/")
+	if idx := strings.LastIndex(path, "/"); idx >= 0 {
+		return path[idx+1:]
+	}
+
+	return path
+}
+
+func splitChannelInput(input string) (string, string) {
+	base, rest, _ := strings.Cut(strings.TrimPrefix(input, "@"), "/")
+	if rest == "" {
+		return base, "videos"
+	}
+
+	tab, _, _ := strings.Cut(strings.Trim(rest, "/"), "/")
+	if idx := strings.IndexAny(tab, "?#"); idx >= 0 {
+		tab = tab[:idx]
+	}
+
+	if isChannelTab(tab) {
+		return base, strings.ToLower(tab)
+	}
+
+	return base, "videos"
+}
+
+func isChannelTab(tab string) bool {
+	switch strings.ToLower(tab) {
+	case "videos", "shorts", "streams", "playlists", "featured", "live", "podcasts", "community", "about":
+		return true
+	}
+
+	return false
 }
 
 func EnsureScheme(input string) string {

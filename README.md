@@ -20,7 +20,7 @@ A Beautiful TUI for searching and downloading/playing videos from YouTube and ot
 
 - Search YouTube from your terminal
 - Download from any `yt-dlp` supported site by pasting a URL
-- Browse channel videos with `/channel @username`
+- Browse channel videos and shorts with `/channel @username`
 - Find channels with `/channels <query>`
 - Browse and download playlist videos with `/playlist <id>`
 - Pick from available video/audio formats with quality indicators

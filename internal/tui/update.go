@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -41,6 +42,16 @@ var (
 	spotifyOpSeq      atomic.Uint64
 	spotifyAlbumOpSeq atomic.Uint64
 )
+
+type channelTabResult struct {
+	tab    videolist.ChannelTab
+	result types.SearchResultMsg
+}
+
+type channelLoadResultMsg struct {
+	seq     uint64
+	results []channelTabResult
+}
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var (
@@ -102,6 +113,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case types.SearchResultMsg:
 		return m.applySearchResult(msg)
 
+	case channelLoadResultMsg:
+		return m.applyChannelLoadResult(msg)
+
 	case types.SpotifyTrackResultMsg:
 		return m.applySpotifyTrackResult(msg)
 
@@ -131,6 +145,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case videolist.OpenPlaylistConfirmMsg:
 		return m.openPlaylistConfirm(msg)
+
+	case videolist.ChannelTabChangedMsg:
+		return m.switchChannelTab(msg.Tab)
 
 	case playlistopts.StartPlaylistDownloadMsg:
 		return m.beginPlaylistDownload(msg)
@@ -174,6 +191,8 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case types.CancelSearchMsg:
 		origin := m.loadingOrigin
 		m.loadingOrigin = ""
+		m.channelLoadSeq++
+		m.channelTabCache = nil
 		switch origin {
 		case types.StateVideoList, types.StateChannelList, types.StatePlaylistList:
 			m.transitionTo(origin)
@@ -390,8 +409,22 @@ func (m *Model) startSearch(msg search.StartMsg) (tea.Model, tea.Cmd) {
 	m.videolist.IsChannelSearch = urlType == "channel"
 	m.videolist.IsPlaylistSearch = urlType == "playlist"
 	if urlType == "channel" {
+		m.LoadingType = "channel"
 		m.videolist.ChannelName = medialink.ExtractChannelUsername(msg.Query)
+		m.videolist.ChannelURL = medialink.ChannelBaseURL(msg.Query)
+		m.videolist.ChannelTab = videolist.ChannelTabForPath(medialink.ExtractChannelTab(msg.Query))
+		m.videolist.CurrentQuery = ""
+		m.videolist.PlaylistName = ""
+		m.videolist.PlaylistURL = ""
+		cmd := m.startChannelLoad(m.videolist.ChannelURL, m.videolist.CurrentQuery)
+		return m, tea.Batch(cmd, m.Spinner.Tick)
 	}
+
+	m.channelLoadSeq++
+	m.channelTabCache = nil
+	m.videolist.ChannelName = ""
+	m.videolist.ChannelURL = ""
+	m.videolist.ChannelTab = videolist.ChannelTabVideos
 
 	m.videolist.PlaylistName = ""
 	m.videolist.PlaylistURL = ""
@@ -490,6 +523,45 @@ func (m *Model) applySearchResult(msg types.SearchResultMsg) (tea.Model, tea.Cmd
 	return m, m.thumbnail.QueueFromSelection(m.thumbnail.Seq, video, ok, m.Search.CookiesFromBrowser, m.Search.Cookies)
 }
 
+func (m *Model) applyChannelLoadResult(msg channelLoadResultMsg) (tea.Model, tea.Cmd) {
+	if msg.seq != m.channelLoadSeq || m.State != types.StateLoading || m.LoadingType != "channel" {
+		return m, nil
+	}
+
+	cache := make(map[videolist.ChannelTab]types.SearchResultMsg, len(msg.results))
+	for _, tabResult := range msg.results {
+		cache[tabResult.tab] = tabResult.result
+	}
+	m.channelTabCache = cache
+
+	result, ok := cache[m.videolist.ChannelTab]
+	if !ok {
+		result = types.SearchResultMsg{Err: "No results found"}
+	}
+
+	return m.applyChannelResult(m.videolist.ChannelTab, result)
+}
+
+func (m *Model) applyChannelResult(tab videolist.ChannelTab, result types.SearchResultMsg) (tea.Model, tea.Cmd) {
+	m.videolist.ChannelTab = tab
+	m.videolist.ClearSelection()
+	m.videolist.SetItems(result.Videos)
+	m.videolist.ErrMsg = result.Err
+	if len(result.Videos) > 0 {
+		m.videolist.List.Select(0)
+	}
+
+	m.transitionTo(types.StateVideoList)
+	m.ErrMsg = result.Err
+	if result.Err != "" {
+		return m, nil
+	}
+
+	video, ok := m.videolist.SelectedVideo()
+	m.thumbnail.Seq++
+	return m, m.thumbnail.QueueFromSelection(m.thumbnail.Seq, video, ok, m.Search.CookiesFromBrowser, m.Search.Cookies)
+}
+
 func (m *Model) applySpotifyTrackResult(msg types.SpotifyTrackResultMsg) (tea.Model, tea.Cmd) {
 	if m.State != types.StateLoading || m.LoadingType != "spotify" {
 		return m, nil
@@ -521,9 +593,12 @@ func (m *Model) selectChannel(msg channellist.SelectedMsg) (tea.Model, tea.Cmd) 
 	m.videolist.IsChannelSearch = true
 	m.videolist.IsPlaylistSearch = false
 	m.videolist.ChannelName = msg.Channel.Name
+	m.videolist.ChannelURL = medialink.ChannelBaseURL(msg.Channel.ID)
+	m.videolist.ChannelTab = videolist.ChannelTabVideos
+	m.videolist.CurrentQuery = ""
 	m.videolist.PlaylistURL = ""
 
-	cmd := m.performChannelSearchCmd(msg.Channel.ID)
+	cmd := m.startChannelLoad(m.videolist.ChannelURL, m.videolist.CurrentQuery)
 	return m, tea.Batch(cmd, m.Spinner.Tick)
 }
 
@@ -1294,8 +1369,31 @@ func (m *Model) startChannelURLSearch(msg types.StartChannelURLMsg) (tea.Model, 
 	}
 
 	m.videolist.ChannelName = channelName
-	cmd := m.performChannelSearchCmd(input)
+	m.videolist.ChannelURL = medialink.ChannelBaseURL(input)
+	m.videolist.ChannelTab = videolist.ChannelTabForPath(medialink.ExtractChannelTab(input))
+	m.videolist.CurrentQuery = ""
+	cmd := m.startChannelLoad(m.videolist.ChannelURL, m.videolist.CurrentQuery)
 	return m, tea.Batch(cmd, m.Spinner.Tick)
+}
+
+func (m *Model) startChannelLoad(channelURL, filter string) tea.Cmd {
+	m.channelLoadSeq++
+	m.channelTabCache = nil
+	return m.performChannelLoadCmd(channelURL, filter, m.channelLoadSeq)
+}
+
+func (m *Model) switchChannelTab(tab videolist.ChannelTab) (tea.Model, tea.Cmd) {
+	if !m.videolist.IsChannelSearch || m.videolist.ChannelURL == "" {
+		return m, nil
+	}
+
+	result, ok := m.channelTabCache[tab]
+	if !ok {
+		m.videolist.ChannelTab = tab
+		return m, nil
+	}
+
+	return m.applyChannelResult(tab, result)
 }
 
 func (m *Model) startPlayURL(msg search.StartPlayURLMsg) (tea.Model, tea.Cmd) {
@@ -1344,6 +1442,10 @@ func (m *Model) goBack(to types.State) tea.Cmd {
 			m.clearSelections()
 			m.videolist.ErrMsg = ""
 			m.videolist.PlaylistURL = ""
+			m.videolist.ChannelURL = ""
+			m.videolist.ChannelTab = videolist.ChannelTabVideos
+			m.channelLoadSeq++
+			m.channelTabCache = nil
 			m.videolist.List.ResetFilter()
 			m.videolist.List.Select(0)
 
@@ -1873,9 +1975,40 @@ func (m *Model) performSearchCmd(query, sortParam string) tea.Cmd {
 	})
 }
 
-func (m *Model) performChannelSearchCmd(input string) tea.Cmd {
+func (m *Model) performChannelLoadCmd(channelURL, filter string, seq uint64) tea.Cmd {
+	cfg := m.Ctx.Config
+	searchManager := m.Ctx.SearchManager
+	channelManager := m.Ctx.ChannelManager
+	if channelManager == nil {
+		channelManager = ytdlp.NewExecManager()
+	}
+	searchLimit := m.Search.SearchLimit
+	cookiesBrowser := m.Search.CookiesFromBrowser
+	cookies := m.Search.Cookies
+
 	return tea.Cmd(func() tea.Msg {
-		return ytdlp.ChannelVideoResults(m.Ctx.SearchManager, m.Ctx.Config, input, m.Search.SearchLimit, m.Search.CookiesFromBrowser, m.Search.Cookies)
+		results := make([]channelTabResult, 2)
+		var wg sync.WaitGroup
+
+		fetch := func(idx int, tab videolist.ChannelTab, manager *ytdlp.ExecManager) {
+			defer wg.Done()
+			tabURL := medialink.BuildChannelTabURL(channelURL, tab.Path())
+			var raw any
+			if strings.TrimSpace(filter) != "" {
+				raw = ytdlp.ChannelFilteredResults(manager, cfg, tabURL, filter, searchLimit, cookiesBrowser, cookies)
+			} else {
+				raw = ytdlp.ChannelVideoResults(manager, cfg, tabURL, searchLimit, cookiesBrowser, cookies)
+			}
+			result, _ := raw.(types.SearchResultMsg)
+			results[idx] = channelTabResult{tab: tab, result: result}
+		}
+
+		wg.Add(2)
+		go fetch(0, videolist.ChannelTabVideos, searchManager)
+		go fetch(1, videolist.ChannelTabShorts, channelManager)
+		wg.Wait()
+
+		return channelLoadResultMsg{seq: seq, results: results}
 	})
 }
 
@@ -1894,12 +2027,6 @@ func (m *Model) performPlaylistsSearchCmd(query string) tea.Cmd {
 func (m *Model) performPlaylistSearchCmd(query string) tea.Cmd {
 	return tea.Cmd(func() tea.Msg {
 		return ytdlp.PlaylistVideoResults(m.Ctx.SearchManager, m.Ctx.Config, query, m.Search.SearchLimit, m.Search.CookiesFromBrowser, m.Search.Cookies)
-	})
-}
-
-func (m *Model) performChannelFilteredSearchCmd(scope string, filter string) tea.Cmd {
-	return tea.Cmd(func() tea.Msg {
-		return ytdlp.ChannelFilteredResults(m.Ctx.SearchManager, m.Ctx.Config, scope, filter, m.Search.SearchLimit, m.Search.CookiesFromBrowser, m.Search.Cookies)
 	})
 }
 
@@ -1971,6 +2098,11 @@ func (m *Model) cancelSearchCmd() tea.Cmd {
 	return tea.Cmd(func() tea.Msg {
 		if err := m.Ctx.SearchManager.Cancel("search"); err != nil {
 			log.Warn("failed to cancel search", "err", err)
+		}
+		if m.Ctx.ChannelManager != nil {
+			if err := m.Ctx.ChannelManager.Cancel("channel"); err != nil {
+				log.Warn("failed to cancel channel search", "err", err)
+			}
 		}
 		return types.CancelSearchMsg{}
 	})

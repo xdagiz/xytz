@@ -33,6 +33,7 @@ type AppContext struct {
 	Updater updater.UpdateService
 
 	SearchManager       *ytdlp.ExecManager
+	ChannelManager      *ytdlp.ExecManager
 	FormatsManager      *ytdlp.ExecManager
 	ThumbnailManager    *thumbnail.ThumbnailManager
 	DownloadManager     *downloader.DownloadManager
@@ -50,6 +51,7 @@ func New(cfg *config.Config, configPath string, runtime config.RuntimeOptions) *
 		ConfigPath:          configPath,
 		Runtime:             runtime,
 		SearchManager:       ytdlp.NewExecManager(),
+		ChannelManager:      ytdlp.NewExecManager(),
 		FormatsManager:      ytdlp.NewExecManager(),
 		ThumbnailManager:    thumbnail.NewThumbnailManager(),
 		DownloadManager:     downloader.NewDownloadManager(),
@@ -91,6 +93,9 @@ func (c *AppContext) CancelManagers() {
 	}
 	if c.SearchManager != nil {
 		_ = c.SearchManager.Cancel("search")
+	}
+	if c.ChannelManager != nil {
+		_ = c.ChannelManager.Cancel("channel")
 	}
 	if c.FormatsManager != nil {
 		_ = c.FormatsManager.Cancel("formats")

@@ -127,10 +127,11 @@ func (m *Model) LoadingView() string {
 				loadingText = "Loading formats..."
 			}
 		case "channel":
+			tabLabel := strings.ToLower(m.videolist.ChannelTab.String())
 			if m.videolist.CurrentQuery != "" {
-				loadingText = fmt.Sprintf("Loading videos for channel %s matching \"%s\"", m.Ctx.Styles.SpinnerStyle.Render("@"+m.videolist.ChannelName), m.Ctx.Styles.SpinnerStyle.Render(m.videolist.CurrentQuery))
+				loadingText = fmt.Sprintf("Loading %s for channel %s matching \"%s\"", tabLabel, m.Ctx.Styles.SpinnerStyle.Render("@"+m.videolist.ChannelName), m.Ctx.Styles.SpinnerStyle.Render(m.videolist.CurrentQuery))
 			} else {
-				loadingText = "Loading videos for channel " + m.Ctx.Styles.SpinnerStyle.Render("@"+m.videolist.ChannelName)
+				loadingText = fmt.Sprintf("Loading %s for channel %s", tabLabel, m.Ctx.Styles.SpinnerStyle.Render("@"+m.videolist.ChannelName))
 			}
 		case "playlist":
 			loadingText = fmt.Sprintf("Searching playlist: %s", m.Ctx.Styles.SpinnerStyle.Render(m.CurrentQuery))
@@ -268,6 +269,7 @@ func getStatusBarText(m *Model, cfg StatusBarConfig) string {
 	keys.Keys.IsQueue = cfg.IsQueue
 	keys.Keys.HasQueueError = cfg.HasQueueError
 	keys.Keys.SelectedVideosCount = cfg.SelectedVideosCount
+	keys.Keys.HasChannelTabs = m.videolist.IsChannelSearch
 	keys.Keys.PauseSupported = downloader.PauseSupported()
 
 	m.help.Styles.ShortKey = m.Ctx.Styles.HelpKeyStyle
