@@ -32,7 +32,7 @@ A Beautiful TUI for searching and downloading/playing videos from YouTube and ot
 - Inline thumbnail previews in the terminal
 - Switch themes at runtime with `/theme <name>`
 - Load cookies from your browser or a file for authenticated content
-- Fetch and download Spotify tracks or whole albums (multi-disc aware, tagged, with cover art)
+- Fetch and download Spotify tracks or whole albums
 - Works on Linux, macOS, and Windows
 
 ## Installation
@@ -58,8 +58,7 @@ curl -fsSL https://raw.githubusercontent.com/xdagiz/xytz/main/install.sh | bash
 ### Homebrew (MacOS/Linux)
 
 ```bash
-brew tap xdagiz/homebrew-tap
-brew install --cask xytz
+brew install --cask xdagiz/tap/xytz
 ```
 
 ### AUR (Arch Linux)
@@ -155,10 +154,6 @@ player: mpv # Playback backend: mpv, ffplay (falls back to ffplay if mpv isn't i
 background_playback: false # Keep player running when leaving the player view (background playback)
 check_for_updates: true # Check for new releases in the TUI (banner)
 ```
-
-### Lyrics
-
-Turn on `download_lyrics` and xytz saves a `.lrc` file next to each Spotify track. It covers single tracks and full albums. I keep it off by default since it adds a network call to every download. If you had a config before this landed, it stays off until you flip it.
 
 ## Usage
 
