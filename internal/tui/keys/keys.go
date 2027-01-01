@@ -60,9 +60,9 @@ type KeyMap struct {
 	SpotifyDownload      key.Binding
 	SpotifyDownloadEnter key.Binding
 
-	PlaylistConfirm key.Binding
-	PlaylistCancel  key.Binding
-	ToggleFocus     key.Binding
+	PlaylistConfirm     key.Binding
+	PlaylistCancel      key.Binding
+	PlaylistAudioToggle key.Binding
 
 	ACUp     key.Binding
 	ACDown   key.Binding
@@ -136,7 +136,7 @@ func (k *KeyMap) ShortHelp() []key.Binding {
 		return dlKeys
 
 	case types.StatePlaylistOpts:
-		return []key.Binding{k.QuitCtrlC, k.Back, k.Up, k.Down, k.PlaylistConfirm}
+		return []key.Binding{k.QuitCtrlC, k.Back, k.Up, k.Down, k.PlaylistConfirm, k.PlaylistAudioToggle}
 
 	case types.StateVideoPlaying:
 		return []key.Binding{k.QuitCtrlC, k.Back}
@@ -249,9 +249,9 @@ var Keys = &KeyMap{
 	SpotifyDownload:      key.NewBinding(key.WithKeys("enter", "d"), key.WithHelp("d/enter", "download")),
 	SpotifyDownloadEnter: key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "continue")),
 
-	PlaylistConfirm: key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "confirm")),
-	PlaylistCancel:  key.NewBinding(key.WithKeys("esc", "b"), key.WithHelp("esc/b", "back")),
-	ToggleFocus:     key.NewBinding(key.WithKeys("tab"), key.WithHelp("tab", "switch focus")),
+	PlaylistConfirm:     key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "confirm")),
+	PlaylistCancel:      key.NewBinding(key.WithKeys("esc", "b"), key.WithHelp("esc/b", "back")),
+	PlaylistAudioToggle: key.NewBinding(key.WithKeys("a"), key.WithHelp("a", "toggle audio only")),
 
 	ACUp:     key.NewBinding(key.WithKeys("ctrl+p", "up")),
 	ACDown:   key.NewBinding(key.WithKeys("ctrl+n", "down")),

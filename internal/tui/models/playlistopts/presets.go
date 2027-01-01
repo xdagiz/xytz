@@ -32,16 +32,10 @@ func Presets() []TemplatePreset {
 			Name:     "By Uploader",
 			Template: "%(uploader)s/%(title)s.%(ext)s",
 		},
-		{
-			Name:     "Custom",
-			Template: defaultOutputTemplate,
-		},
 	}
 }
 
-var customIdx = len(Presets()) - 1
-
-func GeneratePreview(tmpl, playlistTitle, videoTitle, uploader string, count int) string {
+func GeneratePreview(tmpl, playlistTitle, videoTitle, uploader, ext string, count int) string {
 	if uploader == "" {
 		uploader = "ChannelName"
 	}
@@ -69,18 +63,14 @@ func GeneratePreview(tmpl, playlistTitle, videoTitle, uploader string, count int
 	result = strings.ReplaceAll(result, "%(playlist)s", playlistTitle)
 	result = strings.ReplaceAll(result, "%(playlist_index)s", index)
 	result = strings.ReplaceAll(result, "%(title)s", videoTitle)
-	result = strings.ReplaceAll(result, "%(ext)s", "mp4")
+	result = strings.ReplaceAll(result, "%(ext)s", ext)
 
 	return result
 }
 
-func CurrentTemplate(presets []TemplatePreset, selectedIdx int, customValue string) string {
-	if selectedIdx == customIdx {
-		return strings.TrimSpace(customValue)
-	}
-
+func CurrentTemplate(presets []TemplatePreset, selectedIdx int) string {
 	if selectedIdx < 0 || selectedIdx >= len(presets) {
-		return strings.TrimSpace(customValue)
+		return ""
 	}
 
 	return presets[selectedIdx].Template

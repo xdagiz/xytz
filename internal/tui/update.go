@@ -833,9 +833,15 @@ func (m *Model) beginPlaylistDownload(msg playlistopts.StartPlaylistDownloadMsg)
 		m.download.SelectedVideo = m.SelectedVideo
 	}
 
+	m.download.IsAudioTab = msg.IsAudioTab
+
 	formatID := msg.FormatID
 	if formatID == "" {
-		formatID = m.Ctx.Config.GetDefaultFormat()
+		if msg.IsAudioTab {
+			formatID = config.AudioOnlyFormatSelector
+		} else {
+			formatID = m.Ctx.Config.GetDefaultFormat()
+		}
 	}
 
 	req := types.DownloadRequest{

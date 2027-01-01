@@ -1,5 +1,7 @@
 package config
 
+const AudioOnlyFormatSelector = "bestaudio/best"
+
 type QualityPreset struct {
 	Name        string
 	Description string
